@@ -100,32 +100,12 @@ var SECTIONS = [
   {key:"loai", title:"Mức xếp loại tự đánh giá"}
 ];
 
-/* ===== DÁN URL ỨNG DỤNG WEB (Apps Script) VÀO ĐÂY ===== */
-var API_URL = "https://script.google.com/macros/s/AKfycbzUMzuEq6IhbhIvdTjIEsKD9UElXYcRvsVojmt4dXmn9IBcbOFoxpbKKVS5vM0eB3K5ew/exec";
-var API_READY = /^https:\/\/script\.google\.com\//.test(API_URL);
-async function api(body){
-  var res = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
-  var j = await res.json();
-  if(!j.ok) throw new Error(j.error || "error");
-  return j;
-}
-function getToken(){
-  var t = lsGet("dv_token");
-  if(typeof t !== "string" || !/^[a-f0-9]{32}$/.test(t)){ t = rand(); lsSet("dv_token", t); }
-  return t;
-}
-function saveFile(name, text, type){
-  var b = new Blob([text], {type:type}); var a = document.createElement("a");
-  a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-}
-
 var S = {
   db:null, user:null, ready:false, isAdmin:false, slow:false, dbError:"",
   view:"review", config:null, reviews:[], reviewsLoaded:false,
   detailId:"", pickId:"",
   draft:null, draftFor:"", submitted:false, editing:false, submitMsg:"", submitErr:"", busy:false,
-  delConfirm:"", exportMsg:"", uid:null, own:{}, adminPw:"", loginErr:"", listSig:""
+  delConfirm:"", exportMsg:"", uid:null, own:{}
 };
 
 function el(tag, props){
@@ -195,25 +175,33 @@ function hasInput(d){
   return SECTIONS.some(function(s){ return d[s.key].agree || d[s.key].note.trim(); });
 }
 async function submit(){
-  var m = curMember(); if(!m || S.busy) return;
+  var m = curMember(); if(!m || !S.db || S.busy) return;
+  if(!S.uid){ S.submitErr = "Cần đăng nhập Claude để gửi ý kiến."; render(); return; }
   if(!hasInput(S.draft)){ S.submitErr = "Vui lòng tích “Thống nhất” hoặc nhập ý kiến ở ít nhất một mục."; render(); return; }
   S.busy = true; S.submitErr=""; render();
   var items = {}; SECTIONS.forEach(function(s){ items[s.key] = {agree:!!S.draft[s.key].agree, note:S.draft[s.key].note.trim()}; });
   try{
-    await api({action:"submit", memberId:m.id, memberName:m.name, token:getToken(), items:items});
-    S.own[m.id] = {items:items}; S.draft = items; S.submitted = true; S.editing = false;
+    var ref = S.db.doc("reviews/"+S.uid);
+    var snap = await ref.get();
+    var by = snap.exists && snap.data().byMember ? JSON.parse(JSON.stringify(snap.data().byMember)) : {};
+    var prev = by[m.id];
+    by[m.id] = {createdAt:(prev&&prev.createdAt)||Date.now(), updatedAt:Date.now(), items:items};
+    await ref.set({byMember:by});
+    S.own = by;
+    S.draft = items; S.submitted = true; S.editing = false;
     S.submitMsg = "Đã gửi ý kiến. Cảm ơn đồng chí!";
   }catch(e){
-    S.submitErr = e.message==="closed" ? "Đợt đánh giá đã đóng hoặc đã chuyển sang đảng viên khác. Vui lòng tải lại trang."
-      : "Không gửi được ý kiến ("+e.message+"). Vui lòng thử lại.";
+    S.submitErr = (e && e.code==="invalid_argument")
+      ? "Bạn chưa có quyền gửi ý kiến. Hãy nhờ người quản lý cấp quyền “Người đóng góp” (Contributor)."
+      : "Không gửi được ý kiến ("+((e&&e.code)||"lỗi")+"). Vui lòng thử lại.";
   }
   S.busy = false; render();
 }
 function renderReview(){
   var box = el("div");
   var m = curMember();
-  if(!S.ready){
-    box.append(el("div",{class:"card empty",text:"Đang tải…"}));
+  if(!S.db){
+    box.append(el("div",{class:"card empty",text: S.ready ? "Cần mở trang này trong Claude và đăng nhập để gửi ý kiến." : "Đang tải…"}));
     return box;
   }
   if(!m){
@@ -230,7 +218,7 @@ function renderReview(){
     el("div",{class:"member-head"},
       el("div",{class:"name",text:m.name}),
       el("div",{class:"sub",text:[m.role, m.dept].filter(Boolean).join(" · ")})),
-    el("div",{class:"note",text:"Ý kiến của bạn hiển thị ẩn danh: người quản lý chỉ thấy “Người thứ 1, Người thứ 2…”, không thấy tên bạn. Để sửa lại ý kiến sau khi gửi, hãy dùng cùng trình duyệt này."}));
+    el("div",{class:"note",text:"Ý kiến của bạn hiển thị ẩn danh: người quản lý chỉ thấy “Người thứ 1, Người thứ 2…”, không thấy tên bạn."}));
   box.append(head);
 
   var g = el("div",{class:"grid"});
@@ -267,54 +255,57 @@ function renderReview(){
 
 /* ---------- admin ---------- */
 async function setCurrent(id, open){
+  if(!S.db) return;
   try{
-    var j = await api({action:"setConfig", pw:S.adminPw, memberId:id, open:open});
-    S.config = j.config; S.exportMsg = ""; render();
-  }catch(e){ S.exportMsg = "Không lưu được cài đặt ("+e.message+")."; render(); }
+    await S.db.doc("config/current").set({memberId:id, open:open, updatedAt:Date.now()});
+    S.exportMsg = "";
+  }catch(e){ S.exportMsg = "Không lưu được cài đặt ("+((e&&e.code)||"lỗi")+")."; render(); }
 }
-async function delReview(id){
-  try{ await api({action:"delete", pw:S.adminPw, id:id}); S.delConfirm=""; await loadList(true); }
-  catch(e){ S.exportMsg = "Không xóa được ("+e.message+")."; render(); }
-}
-async function loadList(force){
-  if(!S.isAdmin) return;
+async function delReview(key){
+  var p = key.split("|"); var ref = S.db.doc("reviews/"+p[0]);
   try{
-    var j = await api({action:"list", pw:S.adminPw});
-    var sig = JSON.stringify(j.reviews);
-    S.reviews = j.reviews; S.reviewsLoaded = true;
-    if(force || sig !== S.listSig){ S.listSig = sig; render(); }
-  }catch(e){
-    if(e.message==="unauthorized"){ S.isAdmin=false; S.adminPw=""; S.view="login"; }
-    else S.dbError = "Không đọc được danh sách ý kiến ("+e.message+").";
-    render();
-  }
+    var snap = await ref.get();
+    var by = snap.exists && snap.data().byMember ? JSON.parse(JSON.stringify(snap.data().byMember)) : {};
+    delete by[p[1]];
+    await ref.set({byMember:by});
+    S.delConfirm="";
+  }catch(e){ S.exportMsg="Không xóa được ("+((e&&e.code)||"lỗi")+")."; render(); }
 }
 function agreeStats(list, key){
   var n = list.filter(function(r){ return r.items && r.items[key] && r.items[key].agree; }).length;
   return n+"/"+list.length;
 }
 function csvCell(v){ v = String(v==null?"":v); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
-function exportData(kind, onlyId){
+async function exportData(kind, onlyId){
+  var dl = null;
+  try{ dl = await claude.use("downloads"); }catch(e){}
+  if(!dl){ S.exportMsg = "Chức năng tải file chưa sẵn sàng trong khung xem này."; render(); return; }
   var stamp = new Date().toISOString().slice(0,10);
-  if(kind==="csv"){
-    var rows = [["STT","Đảng viên","Người góp ý","Nội dung","Thống nhất","Đóng góp ý kiến","Thời gian gửi"]];
-    MEMBERS.forEach(function(m){
-      if(onlyId && m.id!==onlyId) return;
-      reviewsOf(m.id).forEach(function(r,i){
-        SECTIONS.forEach(function(s){
-          var it = (r.items||{})[s.key] || {};
-          rows.push([m.stt, m.name, "Người thứ "+(i+1), s.title, it.agree?"Có":"", it.note||"", fmtTime(r.updatedAt||r.createdAt)]);
+  try{
+    if(kind==="csv"){
+      var rows = [["STT","Đảng viên","Người góp ý","Nội dung","Thống nhất","Đóng góp ý kiến","Thời gian gửi"]];
+      MEMBERS.forEach(function(m){
+        if(onlyId && m.id!==onlyId) return;
+        reviewsOf(m.id).forEach(function(r,i){
+          SECTIONS.forEach(function(s){
+            var it = (r.items||{})[s.key] || {};
+            rows.push([m.stt, m.name, "Người thứ "+(i+1), s.title, it.agree?"Có":"", it.note||"", fmtTime(r.updatedAt||r.createdAt)]);
+          });
         });
       });
-    });
-    var csv = "\uFEFF" + rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
-    saveFile((onlyId ? "y-kien-"+BYID[onlyId].stt+"-"+stamp : "y-kien-dang-vien-"+stamp)+".csv", csv, "text/csv;charset=utf-8");
-  }else{
-    var out = MEMBERS.map(function(m){
-      return {dangVien:m.name, yKien:reviewsOf(m.id).map(function(r,i){ return {nguoiGopY:"Người thứ "+(i+1), thoiGian:fmtTime(r.updatedAt||r.createdAt), noiDung:r.items}; })};
-    });
-    saveFile("y-kien-dang-vien-"+stamp+".json", JSON.stringify(out,null,2), "application/json");
+      var csv = "\uFEFF" + rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
+      await dl.save({filename:(onlyId ? "y-kien-"+BYID[onlyId].stt+"-"+stamp : "y-kien-dang-vien-"+stamp)+".csv", data:csv});
+    }else{
+      var out = MEMBERS.map(function(m){
+        return {dangVien:m.name, yKien:reviewsOf(m.id).map(function(r,i){ return {nguoiGopY:"Người thứ "+(i+1), thoiGian:fmtTime(r.updatedAt||r.createdAt), noiDung:r.items}; })};
+      });
+      await dl.save({filename:"y-kien-dang-vien-"+stamp+".json", data:JSON.stringify(out,null,2)});
+    }
+    S.exportMsg = "";
+  }catch(e){
+    S.exportMsg = (e && e.code==="declined") ? "" : "Không tải được file ("+((e&&e.code)||"lỗi")+").";
   }
+  render();
 }
 function renderDetail(m){
   var list = reviewsOf(m.id);
@@ -372,7 +363,7 @@ function renderAdmin(){
   c2.append(el("div",{class:"row",style:"justify-content:space-between"},
     el("h2",{text:"Tổng hợp ý kiến theo đảng viên"}),
     el("div",{class:"row"},
-      el("button",{class:"btn small",text:"Làm mới",onclick:function(){ loadList(true); }}), el("button",{class:"btn small",text:"Tải CSV (mở bằng Excel)",onclick:function(){ exportData("csv"); }}),
+      el("button",{class:"btn small",text:"Tải CSV (mở bằng Excel)",onclick:function(){ exportData("csv"); }}),
       el("button",{class:"btn small",text:"Tải bản sao lưu JSON",onclick:function(){ exportData("json"); }}))));
   if(S.exportMsg) c2.append(el("div",{class:"msg err",text:S.exportMsg}));
   if(S.slow && !S.reviewsLoaded) c2.append(el("div",{class:"msg warn",text:"Chưa kết nối được dữ liệu, dữ liệu hiển thị có thể chưa mới nhất."}));
@@ -409,29 +400,6 @@ function renderAdmin(){
 }
 
 /* ---------- shell ---------- */
-function renderLogin(){
-  var pw = el("input",{type:"password",placeholder:"Mật khẩu quản lý",autocomplete:"current-password","aria-label":"Mật khẩu quản lý",style:"width:100%;max-width:360px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px"});
-  var err = el("div");
-  async function go(){
-    if(!pw.value) return;
-    try{
-      await api({action:"login", pw:pw.value});
-      S.adminPw = pw.value; S.isAdmin = true; S.view = "admin"; S.loginErr = "";
-      await loadList(true);
-    }catch(e){
-      S.loginErr = e.message==="unauthorized" ? "Sai mật khẩu." : (e.message==="no_password" ? "Chưa đặt ADMIN_PASSWORD trong Apps Script." : "Không đăng nhập được ("+e.message+").");
-      render();
-    }
-  }
-  pw.addEventListener("keydown", function(e){ if(e.key==="Enter") go(); });
-  if(S.loginErr) err.append(el("div",{class:"msg err",text:S.loginErr}));
-  return el("div",{class:"card"},
-    el("h2",{text:"Đăng nhập người quản lý"}),
-    el("div",{class:"row",style:"margin:12px 0"}, pw,
-      el("button",{class:"btn primary",text:"Đăng nhập",onclick:go}),
-      el("button",{class:"btn",text:"Quay lại",onclick:function(){ S.view="review"; S.loginErr=""; render(); }})),
-    err);
-}
 function render(){
   var app = document.getElementById("app");
   var y = window.scrollY;
@@ -444,49 +412,53 @@ function render(){
       el("button",{class:"tab",role:"tab","aria-selected":String(S.view==="review"),text:"Góp ý",onclick:function(){ S.view="review"; render(); }})));
   }
   app.append(top);
-  if(!API_READY){
-    app.append(el("div",{class:"card"}, el("h2",{text:"Chưa kết nối nơi lưu dữ liệu"}),
-      el("div",{class:"sub",text:"Người quản lý cần dán URL ứng dụng web Google Apps Script vào biến API_URL trong file index.html."})));
-    return;
-  }
-  if(S.dbError && S.view!=="admin") app.append(el("div",{class:"msg err",text:S.dbError}));
-  if(S.isAdmin) app.append(S.view==="admin" ? renderAdmin() : renderReview());
-  else if(S.view==="login") app.append(renderLogin());
-  else{
-    app.append(renderReview());
-    app.append(el("div",{class:"sub",style:"text-align:center;margin:16px 0"},
-      el("button",{class:"btn small",text:"Dành cho người quản lý",onclick:function(){ S.view="login"; render(); }})));
-  }
+  if(S.slow && !S.ready) app.append(el("div",{class:"msg warn",text:"Đang kết nối dữ liệu…"}));
+  app.append(S.isAdmin && S.view==="admin" ? renderAdmin() : renderReview());
   window.scrollTo(0,y);
 }
-async function fetchOwn(id){
-  try{
-    var j = await api({action:"own", memberId:id, token:getToken()});
-    S.own[id] = j.review ? {items:j.review} : null;
-  }catch(e){ S.own[id] = null; }
-}
-async function pollConfig(first){
-  try{
-    var j = await api({action:"config"});
-    var next = j.config && j.config.memberId ? j.config : (j.config || null);
-    var prev = S.config;
-    var same = prev && next && prev.memberId===next.memberId && prev.open===next.open;
-    S.config = next; S.dbError = "";
-    var m = curMember();
-    if(m && S.own[m.id]===undefined) await fetchOwn(m.id);
-    if(first || !same) render();
-  }catch(e){
-    S.dbError = "Không kết nối được máy chủ lưu dữ liệu ("+e.message+").";
-    if(first) render();
-  }
-}
+
 async function boot(){
   render();
-  if(!API_READY){ return; }
-  await pollConfig(true);
-  S.ready = true; render();
-  setInterval(function(){ pollConfig(false); }, 30000);
-  setInterval(function(){ if(S.isAdmin && document.visibilityState==="visible") loadList(false); }, 30000);
+  var slowTimer = setTimeout(function(){ S.slow = true; render(); }, 10000);
+  try{
+    if(!window.claude || !window.claude.use) throw 0;
+    var res = await Promise.all([claude.use("db"), claude.use("user")]);
+    S.db = res[0]; S.user = res[1];
+  }catch(e){ S.db = null; }
+  S.ready = true;
+  if(S.user){ try{ S.isAdmin = await S.user.canEdit(); }catch(e){ S.isAdmin=false; } }
+  S.view = S.isAdmin ? "admin" : "review";
+  if(S.user && S.db){
+    try{ S.uid = await S.user.id(); }catch(e){ S.uid = null; }
+    if(S.uid){
+      try{ var mine = await S.db.doc("reviews/"+S.uid).get(); S.own = (mine.exists && mine.data().byMember) || {}; }catch(e){ S.own = {}; }
+    }
+  }
+  render();
+  if(!S.db){ clearTimeout(slowTimer); return; }
+  S.db.doc("config/current").onSnapshot(function(snap){
+    var next = snap.exists ? snap.data() : null;
+    var prev = S.config;
+    var same = (!prev && !next) || (prev && next && prev.memberId===next.memberId && prev.open===next.open);
+    S.config = next;
+    if(!snap.metadata.fromCache) clearTimeout(slowTimer);
+    if(!same || !S.configSeen){ S.configSeen = true; render(); }
+  }, function(e){ S.dbError = "Không đọc được cài đặt đợt đánh giá ("+((e&&e.code)||"lỗi")+")."; render(); });
+  if(S.isAdmin){
+    S.db.collection("reviews").onSnapshot(function(snap){
+      var out = [];
+      snap.docs.forEach(function(d){
+        var by = (d.data() || {}).byMember || {};
+        Object.keys(by).forEach(function(mid){
+          var r = by[mid] || {};
+          out.push({id:d.id+"|"+mid, memberId:mid, createdAt:r.createdAt||0, updatedAt:r.updatedAt||0, items:r.items||{}});
+        });
+      });
+      S.reviews = out;
+      if(!snap.metadata.fromCache) S.reviewsLoaded = true;
+      render();
+    }, function(e){ S.dbError = "Không đọc được danh sách ý kiến ("+((e&&e.code)||"lỗi")+")."; render(); });
+  }
 }
 boot();
 })();
