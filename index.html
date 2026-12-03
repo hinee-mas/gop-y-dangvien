@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nhận xét đảng viên</title>
+<style>
+:root{
+  --bg:#f6f4f1; --surface:#ffffff; --surface2:#faf8f6; --text:#1f1d1b; --muted:#6b6560; --border:#ddd6ce;
+  --accent:#a61b1b; --accent-text:#ffffff; --accent-soft:#f8e6e4; --ok:#1d7a3e; --ok-soft:#e1f3e7; --warn:#8a5a00; --warn-soft:#fdf0d5;
+  color-scheme: light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#161413; --surface:#211e1c; --surface2:#2a2623; --text:#f1ece6; --muted:#a39b93; --border:#3a3430;
+    --accent:#e0594f; --accent-text:#1a0a09; --accent-soft:#3a1f1c; --ok:#6fd08f; --ok-soft:#1b3324; --warn:#f0c15a; --warn-soft:#3a2f14;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#161413; --surface:#211e1c; --surface2:#2a2623; --text:#f1ece6; --muted:#a39b93; --border:#3a3430;
+  --accent:#e0594f; --accent-text:#1a0a09; --accent-soft:#3a1f1c; --ok:#6fd08f; --ok-soft:#1b3324; --warn:#f0c15a; --warn-soft:#3a2f14;
+  color-scheme: dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:16px}
+header.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:4px 0 16px}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1.1rem;margin:0 0 8px}
+h3{font-size:1rem;margin:0 0 6px}
+.sub{color:var(--muted);font-size:.9rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab,.btn{font:inherit;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+.btn.danger{color:var(--accent);border-color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.small{padding:4px 10px;font-size:.85rem}
+select,textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px;width:100%}
+textarea{min-height:96px;resize:vertical}
+select{max-width:420px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;background:var(--accent-soft);color:var(--accent)}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.member-head{border-left:5px solid var(--accent);padding-left:12px;margin-bottom:12px}
+.member-head .name{font-size:1.5rem;font-weight:700;line-height:1.25}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) 120px minmax(0,1fr);gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.grid>div{padding:12px;border-bottom:1px solid var(--border)}
+.grid>.hd{background:var(--surface2);font-weight:600;font-size:.9rem}
+.grid>.last{border-bottom:0}
+.content{max-height:380px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.95rem}
+.period{margin-bottom:10px}
+.period .lbl{font-size:.8rem;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.02em}
+.agree{display:flex;align-items:flex-start;justify-content:center}
+.agree label{display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600}
+.agree input{width:22px;height:22px;accent-color:var(--ok)}
+.mlabel{display:none;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:4px}
+.note{padding:10px 12px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);font-size:.9rem;color:var(--muted);margin:12px 0}
+.msg{padding:10px 12px;border-radius:8px;margin:10px 0;font-size:.95rem}
+.msg.err{background:var(--accent-soft);color:var(--accent)}
+.msg.ok{background:var(--ok-soft);color:var(--ok)}
+.msg.warn{background:var(--warn-soft);color:var(--warn)}
+.empty{text-align:center;padding:32px 12px;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{border-bottom:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top;font-size:.93rem}
+th{background:var(--surface2);font-size:.85rem}
+td.c{text-align:center;white-space:nowrap}
+tr.clickable{cursor:pointer}
+tr.clickable:hover td{background:var(--surface2)}
+td.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.yes{color:var(--ok);font-weight:700}
+.no{color:var(--muted)}
+details{margin:8px 0}
+summary{cursor:pointer;color:var(--accent);font-weight:600}
+@media (max-width:720px){
+  .grid{grid-template-columns:1fr}
+  .grid>.hd{display:none}
+  .mlabel{display:block}
+  .agree{justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+<div class="wrap"><div id="app"></div></div>
+<script id="data" type="application/json">[{"id": "dv01", "stt": 1, "name": "Huỳnh Trí Dũng", "role": "Bí thư - Hiệu trưởng", "dept": "", "periods": [{"label": "", "uu": "Kiên định lập trường chính trị, gương mẫu chấp hành Quy định 144-QĐ/TW và 37-QĐ/TW; giữ vững vai trò trung tâm đoàn kết, ổn định tư tưởng và tổ chức bộ máy thông suốt tại điểm chính cùng các điểm lẻ trước, trong và sau khi sáp nhập trường từ ngày 17/8/2026. Chỉ đạo hoàn thành đạt và vượt nhiều chỉ tiêu chuyên môn (huy động Tiểu học đạt 100,3%, THCS đạt 98,84%; tốt nghiệp và hoàn thành chương trình đạt 100%; giảm bỏ học THCS còn 2,58%; có học sinh dự thi cấp Quốc gia và triển khai tốt mô hình \"English Speaking Zone\"). Duy trì nền nếp sinh hoạt Chi bộ, kiểm tra giám sát 100% đảng viên (29/29), kết nạp mới 02 đảng viên vượt chỉ tiêu và lãnh đạo các đoàn thể hoàn thành tốt, xuất sắc nhiệm vụ. Quyết liệt đẩy mạnh chuyển đổi số (100% học bạ số, chữ ký số, thanh toán không dùng tiền mặt, áp dụng AI và đánh giá KPI) và hoàn thành xuất sắc Chiến dịch 45 ngày làm sạch dữ liệu trên địa bàn xã.", "khuyet": "Trong chỉ đạo thực hiện chỉ tiêu chuyên môn, tỷ lệ học sinh bỏ học cấp Tiểu học vẫn còn 04 em (chiếm 2,4%), chưa đạt chỉ tiêu dưới 2,0% đề ra. Công tác chỉ đạo tổ chức các hoạt động trải nghiệm, sinh hoạt hè và phong trào ngoại khóa tại một số điểm trường lẻ chưa thật sự đồng đều, tỷ lệ học sinh tham gia có lúc còn hạn chế. Đôi lúc chưa kịp thời nắm bắt tình hình học sinh có nguy cơ bỏ học để phối hợp vận động; do khối lượng công việc sắp xếp, hợp nhất 02 trường trong dịp hè lớn nên thời gian trực tiếp kiểm tra, đôn đốc phong trào tại các điểm lẻ còn bị ảnh hưởng.", "loai": "Tổng điểm: 95,3/100 điểm — Đề xuất xếp loại: Hoàn thành tốt nhiệm vụ."}], "vc": ""}, {"id": "dv02", "stt": 2, "name": "Doàn Văn Oai", "role": "CUV-Phó hiệu trưởng", "dept": "", "periods": [{"label": "", "uu": "Có lập trường tư tưởng chính trị vững vàng, phẩm chất đạo đức tốt, lối sống trong sạch, giữ vững đoàn kết nội bộ và thực hiện nghiêm quy chế dân chủ, những điều đảng viên không được làm. Giai đoạn trước sáp nhập (với vai trò Bí thư Chi bộ, Hiệu trưởng), lãnh đạo thực hiện kiểm tra, giám sát 100% đảng viên, phát triển mới 01 đảng viên vượt kế hoạch; chỉ đạo hoàn thành tốt các chỉ tiêu giáo dục với tỷ lệ huy động học sinh đạt 101%, hoàn thành chương trình lớp học đạt 96,8%, hoàn thành chương trình tiểu học đạt 100% và 100% cán bộ, giáo viên hoàn thành tốt nhiệm vụ trở lên. Giai đoạn sau sáp nhập (với vai trò Chi ủy viên, Phó Hiệu trưởng), phối hợp ổn định tư tưởng đội ngũ, cử 02 quần chúng ưu tú học nhận thức Đảng, triển khai hiệu quả chiến dịch 45 ngày làm sạch dữ liệu và vận động tích hợp VNeID; điều hành tốt chuyên môn tại các điểm trường lẻ (phân hiệu, điểm Ninh Phước), triển khai kiểm tra nội bộ, chỉ đạo công tác Y tế – Thư viện và lãnh đạo các đoàn thể (Đoàn, Đội) hoàn thành xuất sắc nhiệm vụ.", "khuyet": "Chất lượng giáo dục của đơn vị tuy có tăng hằng năm nhưng vẫn chưa đạt chỉ tiêu 98% theo kế hoạch đề ra. Một số nhiệm vụ được giao đôi lúc hoàn thành còn chậm so với quy định do khối lượng công việc đầu năm nhiều. Năng lực ứng dụng công nghệ thông tin vào công việc (đặc biệt là việc sử dụng AI) còn hạn chế nên vận dụng công nghệ để hoàn thành nhiệm vụ còn chậm.", "loai": "Tổng điểm: 78/100 điểm — Đề xuất xếp loại: Hoàn thành tốt nhiệm vụ."}], "vc": ""}, {"id": "dv03", "stt": 3, "name": "Phạm Chí Linh", "role": "CUV-Phó hiệu trưởng", "dept": "", "periods": [{"label": "", "uu": "Giữ vững lập trường tư tưởng chính trị, phẩm chất đạo đức tốt, lối sống giản dị, thực hiện nghiêm trách nhiệm nêu gương và giữ gìn đoàn kết nội bộ trong quá trình sắp xếp đơn vị trường học. Giai đoạn trước sắp xếp (Phó Bí thư Chi bộ, Phó Hiệu trưởng Trường TH&THCS Vĩnh Phước), đã chỉ đạo huy động học sinh tiểu học đạt 115,27%, hoàn thành chương trình tiểu học và tốt nghiệp THCS đạt 100%, duy trì chuẩn phổ cập tiểu học mức 3, THCS mức 2; cùng Chi ủy giữ vững nền nếp sinh hoạt và giáo dục tư tưởng đảng viên. Giai đoạn sau sắp xếp (Chi ủy viên, Phó Hiệu trưởng Trường TH&THCS Vĩnh Gia 2), đã điều hành ổn định chuyên môn tại trường chính và điểm Vĩnh Thành, bảo đảm công tác thi đua khen thưởng công khai, dân chủ. Tích cực đẩy mạnh chuyển đổi số (SMAS, học bạ số, chữ ký số, Cổng dữ liệu dùng chung, ứng dụng AI), phối hợp hoàn thành vượt chỉ tiêu huy động học sinh (Tiểu học 100,3%, THCS 98,84%) cùng chiến dịch 45 ngày làm sạch dữ liệu và BHYT học sinh đạt 100%.", "khuyet": "Trong giai đoạn công tác tại Trường TH&THCS Vĩnh Phước, một số chỉ tiêu giáo dục chưa đạt kế hoạch đề ra gồm: huy động học sinh THCS đạt 96,66% (chỉ tiêu 97,5%), học sinh tiểu học bỏ học 2,40% (chỉ tiêu không quá 2%) và học sinh tiểu học lên lớp thẳng đạt 95,76% (chỉ tiêu 97%). Công tác tham mưu, phối hợp và theo dõi các giải pháp nâng cao chất lượng giáo dục, duy trì sĩ số có lúc chưa thật sự quyết liệt, kịp thời. Đối với nhiệm vụ Chi ủy viên phụ trách, cần chủ động hơn trong việc xây dựng kế hoạch cá nhân, theo dõi, đôn đốc tiến độ và tăng cường phối hợp đồng bộ giữa các lĩnh vực chuyên môn, hành chính, tổng hợp.", "loai": "Tổng điểm: 83,5/100 điểm — Đề xuất xếp loại: Hoàn thành tốt nhiệm vụ."}], "vc": ""}, {"id": "dv04", "stt": 4, "name": "Lê Kim Tha", "role": "Chị ủy viên, tổ trưởng chuyên môn", "dept": "", "periods": [{"label": "", "uu": "Xây dựng kế hoạch giáo dục cá nhân, kế hoạch dạy học và kế hoạch chủ nhiệm đúng thời gian quy định.\nThực hiện đảm bảo tiến độ chương trình giảng dạy từ tuần 1 đến tuần 13.\nChất lượng học sinh duy trì đạt 100% chỉ tiêu đăng ký đầu năm; học sinh chấp hành tốt nội quy, không có trường hợp vi phạm kỷ luật.\nTích cực ứng dụng công nghệ thông tin, cập nhật đầy đủ hồ sơ điện tử và tham gia 02 chuyên đề đổi mới phương pháp dạy học cấp tổ.\nDuy trì sĩ số lớp ổn định 100% trong giai đoạn từ tháng 8 đến tháng 11/2026.", "khuyet": "Việc nghiên cứu, khai thác các phần mềm dạy học tương tác và vận dụng phương pháp dạy học phân hóa đôi lúc chưa thường xuyên do khối lượng công việc chuyên môn còn nhiều.", "loai": "Tổng điểm: 92/100 điểm — Đề xuất xếp loại: Hoàn thành tốt nhiệm vụ."}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv05", "stt": 5, "name": "Nguyễn Thị Thùy Nga", "role": "Ủy viên ban chi uỷ, Giáo viên-TPCM", "dept": "Tổ Khối 4, 5", "periods": [{"label": "", "uu": "- Chấp hành tốt các nội dung phân công sau sắp xếp trường.\n- Tích cực trong công tác chuyên môn, công tác chủ nhiệm lớp.\n- Hoàn thành mục tiêu 100% HS đóng BHYT đầu năm của HS.\n- Thực hiện tích cực chiến dịch 45 ngày của xã đề ra, đến nay lớp đã có 15/15 HS làm căn cước và định danh mức 2.\n- Thực hiện đổi mới phương pháp dạy học, ứng dụng đưa Tiếng Anh vào tiết dạy, vào tổ chuyên môn.", "khuyet": "Khả năng ứng dụng chuyển đổi số, AI chỉ ở mức cơ bản.", "loai": "Tổng điểm: 88/100 điểm — Đề xuất xếp loại: Hoàn thành tốt nhiệm vụ."}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv06", "stt": 6, "name": "Trần Thị Thu Thuỷ", "role": "TTVP", "dept": "Tổ Văn Phòng", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Hoàn thành tốt công tác chuyên môn, các thành viên trong tổ phối hợp nhịp nhàng hoà \nthành các nhiệm vụ được giao", "khuyet": "Không", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Chủ động hoàn thành các công việc được giao, phối hợp hiệu quả với các bộ phận trong thực hiện nhiệm vụ", "khuyet": "Không", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv07", "stt": 7, "name": "Ngô Thuý Kiều", "role": "Đảng viên", "dept": "Tổ Khối 1", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Nhiệm vụ là giáo viên chủ nhiệm lớp 1B (năm học 2025-2026): \nThực hiện tốt công tác giảng dạy đảm bảo chỉ tiêu đầu năm đề ra. Duy trì sĩ số 100%, vận động học sinh tham gia BHYT 100%. Hoàn thành tốt nhiệm vụ được giao trong năm học vừa qua.Đạt danh hiệu lao động tiên tiến năm học 2025-2026.", "khuyet": "Việc nghiên cứu một số văn bản, nghị quyết và cập nhật các quy \nđịnh mới đôi lúc chưa thật sự thường xuyên, chưa dành được nhiều thời gian nghiên cứu chuyên sâu.\nCòn 1 học sinh CHT năm học 2025-2026", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Xây dựng KHGD của tổ chuyên môn và quản lý tổ khối 1.\nThực hiện tốt công tác tuyển sinh đầu cấp. Học sinh đạt 1 giải trong phong trào Thi làm lồng đèn trung thu. Vận động học sinh tham gia BHYT 100%.", "khuyet": "Việc ứng dụng công nghệ thông tin, các công cụ trí tuệ nhân tạo (AI) vào giảng dạy tuy đã được quan tâm nhưng đôi lúc chưa khai thác hết các tính năng và hiệu quả của công cụ.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv08", "stt": 8, "name": "Nguyễn Thị Kim Hưng", "role": "Đảng viên", "dept": "Tổ Văn Phòng", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Có phẩm chất đạo đức tốt, chấp hành nghiêm chủ trương của Đảng, chính sách, \npháp luật của Nhà nước. Có tinh thần trách nhiệm, chủ động tham mưu, thực hiện tốt nhiệm vụ tài chính, kế toán; có tinh thần đoàn kết, phối hợp tốt với đồng nghiệp trong thực hiện nhiệm vụ được giao", "khuyet": "Việc sắp xếp thời gian thực hiện nhiệm vụ chưa thật sự khoa học;\n cần phát huy hơn nữa tính chủ động trong công tác tham mưu.", "loai": "Hoàn thành xuất sắc nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Có lập trường tư tưởng chính trị vững vàng, phẩm chất đạo đức tốt. Chủ động nghiên cứu thực hiện nhiệm vụ sau sắp xếp trường; có tinh thần trách nhiệm cao, tích cực tham mưu công tác quản lý tài chính, kế toán. Có tinh thần đoàn kết, phối hợp tốt trong thực hiện nhiệm vụ. Tích cực ứng dụng công nghệ thông tin, cải tiến phương pháp làm việc.", "khuyet": "Việc cập nhật, nghiên cứu các văn bản mới còn chậm. Công tác tham mưu, đề xuất các giải pháp đổi mới quản lý tài chính, kế toán chưa thật sự đa dạng.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành xuất sắc nhiệm vụ"}, {"id": "dv09", "stt": 9, "name": "Phan Thị Bé Bảy", "role": "Đảng viên - Nhân viên Y tế", "dept": "Tổ Văn Phòng", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "luôn Chủ động hợp tác với các bộ phận, hoàn thành nhiệm vụ được giao.\n- luôn tìm tòi, học hỏi, nâng cao trình độ bản thân.\n- Hòa đồng, nhiệt tình với đồng nghiệp.", "khuyet": "Thu BHYT năm 2025 chưa đạt 100% (còn 9 em chưa tham gia).\n- Hiệu quả truyền thông chưa cao.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Hoàn thành các nhiệm vụ được giao đúng hạn, phối hợp có hiệu quả với đồng nghiệp các hoạt động chung của đơn vị", "khuyet": "Công tác y tế ở phân hiệu và các điểm trường còn hạn chế.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv10", "stt": 10, "name": "Lâm Thị Kim Xuân", "role": "Đảng viên", "dept": "Tổ Văn Phòng", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Chấp hành nghiêm quy định tài chính – kế toán: Thực hiện đúng chế độ kế toán \nhành chính sự nghiệp (theo Thông tư 24/2024/TT-BTC), Luật Ngân sách Nhà nước và các quy định về quản lý, sử dụng tài sản công.\nLuôn có tinh thần trách nhiệm, tận tụy với công việc được giao; chấp hành tốt sự phân công của lãnh đạo đơn vị, nội quy, quy chế làm việc của nhà trường.\nCó phẩm chất đạo đức tốt, trung thực, cẩn thận, khách quan trong thực hiện nhiệm vụ chuyên môn; có ý thức giữ gìn phẩm chất của người viên chức và người đảng viên.\nChủ động tham mưu cho Ban Giám hiệu trong công tác quản lý, sử dụng kinh phí; thực hiện các nghiệp vụ thu, chi, thanh toán và quyết toán ngân sách theo quy định.\nThực hiện việc lập, kiểm tra, quản lý và lưu trữ chứng từ, sổ sách kế toán; thường xuyên theo dõi, đối chiếu số liệu, bảo đảm tính chính xác, rõ ràng và minh bạch trong công tác tài chính.\nCó ý thức thực hành tiết kiệm, chống lãng phí; tham mưu sử dụng kinh phí đúng mục đích, đúng chế độ, tiêu chuẩn, định mức và phù hợp với điều kiện thực tế của đơn vị.\nPhối hợp tốt với Ban Giám hiệu, giáo viên và các bộ phận có liên quan trong việc thực hiện các chế độ, chính sách đối với cán bộ, giáo viên, nhân viên và các hoạt động của nhà trường.\nChủ động cập nhật các văn bản, chế độ, chính sách mới liên quan đến lĩnh vực tài chính, kế toán; hoàn thành tốt nhiệm vụ chuyên môn được giao.", "khuyet": "Việc sắp xếp, phân bổ thời gian giải quyết các nhiệm vụ chuyên môn đôi lúc chưa thật sự khoa học, nhất là trong những thời điểm khối lượng công việc phát sinh nhiều.\nTrong một số thời điểm, việc thực hiện chi trả các khoản tiền theo chế độ, chính sách cho cán bộ, giáo viên, nhân viên còn chưa kịp thời so với dự kiến. Nguyên nhân chủ yếu do nguồn kinh phí được cấp về chậm, chưa bảo đảm kịp thời để thực hiện thanh toán. Điều này phần nào ảnh hưởng đến thời gian nhận các khoản chế độ của thầy cô. Bản thân nhận thấy cần chủ động hơn trong việc theo dõi nguồn kinh phí, tham mưu và phối hợp với lãnh đạo đơn vị để kịp thời đề xuất hướng giải quyết khi có khó khăn phát sinh.\nTrong việc cập nhật văn bản mới: Một số quy định mới về chế độ kế toán hành chính sự nghiệp và quản lý tài sản công có nhiều điểm thay đổi, đôi lúc bản thân còn lúng túng trong khâu nghiên cứu, áp dụng ngay từ đầu, phải trao đổi thêm với đồng nghiệp và cơ quan chuyên môn cấp trên để thống nhất cách thực hiện.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Bản thân luôn có lập trường tư tưởng vững vàng, chấp hành tốt chủ trương, đường lối của Đảng, chính sách, pháp luật của Nhà nước và nội quy, quy chế của ngành, của đơn vị. Có ý thức giữ gìn phẩm chất đạo đức, lối sống lành mạnh; tinh thần trách nhiệm, thái độ hòa nhã, chân thành, tôn trọng và không phân biệt đối xử với học sinh, phụ huynh, đồng nghiệp.\nSau khi sáp nhập, bản thân đã tích cực tiếp cận nhiệm vụ mới trong lĩnh vực tư vấn tâm lý học đường và công tác xã hội; chủ động tham mưu xây dựng kế hoạch, triển khai các hoạt động tư vấn, hỗ trợ học sinh phù hợp với đặc điểm tâm lý lứa tuổi tiểu học và THCS. \nTích cực phối hợp với giáo viên chủ nhiệm, Tổng phụ trách Đội, phụ huynh học sinh và các bộ phận liên quan trong việc nắm bắt tình hình học sinh; quan tâm phát hiện, tiếp nhận và hỗ trợ những trường hợp học sinh gặp khó khăn về tâm lý, cảm xúc, hành vi, học tập và các mối quan hệ trong nhà trường, gia đình, xã hội.\nLuôn quan tâm lắng nghe, chia sẻ, tôn trọng cảm xúc và hoàn cảnh của học sinh; hỗ trợ các em tháo gỡ khó khăn trong học tập, quan hệ bạn bè, gia đình và những vấn đề tâm lý, cảm xúc, hành vi.\nThực hiện nghiêm túc công tác tuyên truyền, giáo dục về các chủ đề tâm lý học đường thông qua các buổi sinh hoạt dưới cờ, hoạt động giáo dục và các kênh thông tin của nhà trường.\nChủ động phối hợp với các ban, ngành, đoàn thể và các lực lượng ngoài nhà trường trong công tác tuyên truyền, giáo dục học sinh.", "khuyet": "Do mới tiếp nhận nhiệm vụ tư vấn tâm lý học đường và công tác xã hội trong trường học, bản thân chưa được đào tạo chuyên sâu về lĩnh vực chuyên môn này nên kiến thức, kỹ năng và kinh nghiệm thực tiễn còn hạn chế, nhất là trong việc nhận diện, đánh giá và hỗ trợ các trường hợp học sinh có khó khăn về tâm lý, cảm xúc và hành vi.\nChưa bố trí được nhiều thời gian để tiếp cận, lắng nghe và tư vấn tâm lý cho học sinh do khối lượng công việc và phạm vi phụ trách sau sáp nhập còn rộng. Việc tư vấn, hỗ trợ học sinh đôi lúc chưa được thường xuyên và kịp thời như mong muốn.\nĐôi lúc còn lúng túng trong việc tư vấn, định hướng và hỗ trợ chuyên sâu đối với một số học sinh cấp THCS, đặc biệt là những em đang gặp khó khăn về tâm lý tuổi dậy thì, tình cảm, các mối quan hệ bạn bè và những vấn đề tâm lý phức tạp.\nViệc ứng dụng công nghệ thông tin và chuyển đổi số trong thực hiện nhiệm vụ đôi lúc còn hạn chế, chưa thật sự linh hoạt và hiệu quả. Bản thân còn gặp khó khăn trong việc sử dụng một số phần mềm, công cụ và nền tảng công nghệ phục vụ cho công việc.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv11", "stt": 11, "name": "Thái Thị Anh Tuyền", "role": "Đảng viên", "dept": "Tổ Khối 1", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Có tư tưởng ổn định. Chấp hành tốt chính sách pháp luật của Nhà nước. \nĐoàn kết nội bộ, Có ý thức tổ chức kỷ luật cao; chấp hành tốt sự phân công của tổ chức; Thực hiện tốt nề nếp, chế độ sinh hoạt đảng và đóng đảng phí đầy đủ theo quy định.Luôn nêu cao tinh thần trách nhiệm trong công việc, tân tuỵ với công việc được giao;Tập trung nghiên cứu đổi mới phương pháp dạy học, đổi mới kiểm tra đánh giá học sinh. Tích cực ứng dụng công nghệ thông tin trong giảng dạy để nâng cao chất lượng học tập của học sinh.", "khuyet": "Trong công tác chuyên môn, việc ứng dụng công nghệ thông tin \ncòn chậm, hiệu quả chưa như mong muốn.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Bản thân luôn kiên định lập trường tư tưởng chính trị, chấp hành nghiêm chủ trương, đường lối của Đảng, chính sách, pháp luật của Nhà nước và các quy định của ngành Giáo dục.. Có tinh thần trách nhiệm trong công việc, thực hiện nghiêm những điều đảng viên không được làm, luôn ý thức giữ gìn uy tín của người giáo viên và người đảng viên.Chấp hành nghiêm sự phân công của tổ chức, nội quy, quy chế của cơ quan, đơn vị; thực hiện tốt chế độ sinh hoạt Đảng, đóng đảng phí đầy đủ, đúng quy định.Có ý thức đổi mới phương pháp dạy học, ứng dụng công nghệ thông tin trong giảng dạy và thực hiện nhiệm vụ được giao.•\tCó tinh thần trách nhiệm trong công tác giảng dạy, quan tâm đến sự tiến bộ của học sinh, thực hiện đánh giá học sinh đúng quy định, công bằng, khách quan.", "khuyet": "Bản thân tuổi sức khoẻ kém, tiếp thu công nghệ thông tin chậm, cần đồng nghiệp hổ trợ", "loai": "Hoàn thành nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv12", "stt": 12, "name": "Bùi Thị Trúc Chi", "role": "Đảng viên", "dept": "Tổ Khối 1", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Hoàn thành tốt các nhiệm vụ được giao, chỉ tiêu đã đề ra.\n-Tham gia đầy đủ các buổi tập huấn, học tập để nâng cao trình độ của bản thân.\n- Có hiểu biết đầy đủ về lĩnh vực công tác được phân công; nắm vững quy định của ngành, của pháp luật, quy trình nghiệp vụ có liên quan đến vị trí việc làm.\n- Ứng dụng có hiệu quả công nghệ thông tin trong việc giảng dạy, áp dụng chuyển đổi số vào công việc chuyên môn. \n- Bản thân luôn có thái độ đúng mực, phong cách làm việc chuẩn mực, lề lối hành chính chuyên nghiệp trong quan hệ công tác.\n- Phối hợp có tốt với tập thể, cá nhân có liên quan trong việc triển khai thực hiện các nhiệm vụ được phân công.\n - Cam kết thực hiện đúng quy định về đạo đức, lối sống, luôn trung thực, trách nhiệm và gương mẫu trong công việc.\n\n- Tham gia các hoạt động do nhà trường , ngành, địa phương phát động.", "khuyet": "chưa mạnh dạn đưa ra các đề xuất để Có những giải pháp phù\n hợp nhằm phát huy tốt hơn nữa trong hoạt động của chi bộ.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "- Bản thân luôn có ý thức trách nhiệm, gương mẫu trong thực hiện nhiệm vụ; chấp hành tốt sự phân công của tổ chức, nội quy, quy chế của ngành và của đơn vị.\n - Chủ động xây dựng kế hoạch chủ nhiệm phù hợp với đặc điểm tâm sinh lý và năng lực của học sinh ; Quan tâm, gần gũi, nắm bắt kịp thời tình hình học tập, rèn luyện, hoàn cảnh và những khó khăn của từng học sinh; đặc biệt chú trọng học sinh còn hạn chế trong giai đoạn đầu cấp. \n\n- Thực hiện tốt công tác phối hợp giữa giáo viên với cha mẹ học sinh; thường xuyên trao đổi thông tin nhằm thống nhất biện pháp giáo dục và hỗ trợ học sinh.\n\n- Có tinh thần đổi mới phương pháp dạy học, tích cực ứng dụng công nghệ thông tin và các hình thức tổ chức dạy học phù hợp nhằm tạo hứng thú cho học sinh.\n\n- Thực hiện đầy đủ các loại hồ sơ sổ sách theo quy định. Tham gia đầy đủ, nghiêm túc các hoạt động chuyên môn, hoạt động tập thể và các phong trào do nhà trường, tổ chuyên môn và địa phương tổ chức.\n -Có ý thức giữ gìn đoàn kết nội bộ, phối hợp tốt với đồng nghiệp; sẵn sàng hỗ trợ đồng nghiệp khi cần thiết.\n\n- Chủ động khắc phục khó khăn, có tinh thần cầu thị và tiếp thu ý kiến góp ý để nâng cao hiệu quả công tác.", "khuyet": "Không có", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv13", "stt": 13, "name": "A Bu Ba Cơ", "role": "Đảng viên", "dept": "Tổ khối 2-3", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Tôi luôn giữ vững lập trường tư tưởng chính trị, chấp hành nghiêm chủ trương, \nđường lối của Đảng, chính sách, pháp luật của Nhà nước; tham gia đầy đủ các buổi sinh hoạt chi bộ, học tập nghị quyết theo quy định.\n- Bản thân giữ gìn phẩm chất đạo đức, lối sống trong sạch, giản dị; thực hiện tốt trách nhiệm nêu gương, đoàn kết với đồng chí, đồng nghiệp; chấp hành nghiêm nội quy, quy chế của cơ quan.", "khuyet": "- Bản thân vẫn còn một số hạn chế như việc sắp xếp công việc có thời điểm chưa thật sự khoa học, kỹ năng nghiên cứu, lĩnh vực chuyên môn còn cần tiếp tục nâng cao; việc cập nhật một số quy định mới có lúc chưa thật sự kịp thời.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "- Tôi luôn thực hiện nghiêm túc các nội dung đã cam kết tu dưỡng, rèn luyện và phấn đấu từ đầu năm; thường xuyên tự học tập, nghiên cứu để nâng cao nhận thức chính trị, trình độ chuyên môn và kỹ năng công tác. Trong quá trình thực hiện nhiệm vụ, bản thân luôn giữ gìn phẩm chất đạo đức, lối sống, phát huy tinh", "khuyet": "- Bản thân vẫn còn một số hạn chế như việc sắp xếp công việc có thời điểm chưa thật sự khoa học, kỹ năng nghiên cứu, lĩnh vực chuyên môn còn cần tiếp tục nâng cao; việc cập nhật một số quy định mới có lúc chưa thật sự kịp thời.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv14", "stt": 14, "name": "Nguyễn Thị Linh", "role": "Đảng viên", "dept": "Tổ khối 2-3", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Luôn giữ gìn đạo đức, lối sống, gương mẫu của người đảng viên và quan hệ mật thiết với nhân dân. Tác phong chuẩn mực, tinh thần làm việc dân chủ, hợp tác, giúp đỡ đồng chí, đồng nghiệp. Không vi phạm những đều Đảng viên không được làm, đóng đảng phí đầy đủ.\nHết lòng giảng dạy và giáo dục học sinh bằng tình thương yêu, sự công bằng trách nhiệm của một nhà giáo.", "khuyet": "Đôi khi còn thiếu tự tin khi xử lý các công việc mới hoặc tình huống phát sinh ngoài kế hoạch.\nKinh nghiệm thực tiễn ở một số lĩnh vực còn hạn chế, cần tiếp tục học hỏi và rèn luyện.\nKỹ năng quản lý thời gian và sắp xếp công việc có lúc chưa thực sự tối ưu.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Có tinh thần cầu tiến, chủ động học hỏi và tiếp thu những kiến thức mới.\nNâng cao ý thức trách nhiệm, kỷ luật và thái độ nghiêm túc trong công việc/học tập.\nCó khả năng thích nghi với môi trường mới và sẵn sàng nhận nhiệm vụ được giao.", "khuyet": "Kinh nghiệm thực tiễn vẫn còn cần được tích lũy thêm.\nKỹ năng chuyên môn ở một số lĩnh vực chưa thực sự toàn diện.\nCần tiếp tục rèn luyện kỹ năng quản lý thời gian và xử lý công việc dưới áp lực cao.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv15", "stt": 15, "name": "Thái Tú Linh", "role": "Đảng viên", "dept": "Tổ Chuyên môn THCS", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "* Có lập trường tư tưởng chính trị vững vàng, chấp hành nghiêm chủ trương của Đảng, chính sách, pháp luật của Nhà nước, nội quy của đơn vị và quy định về những điều đảng viên không được làm.\n * Giữ gìn phẩm chất đạo đức, lối sống lành mạnh, giản dị, gương mẫu; tích cực học tập và làm theo tư tưởng, đạo đức, phong cách Hồ Chí Minh; giữ gìn đoàn kết, thống nhất trong nội bộ.\n* Hoàn thành 100% các đầu công việc chuyên môn được phân công đúng tiến độ, quy chế; chất lượng giảng dạy năm học 2025–2026 đạt kết quả tốt: khối Tiểu học hoàn thành chương trình; khối THCS hoàn thành 100%, có 21/21 học sinh hoàn thành tốt chương trình THCS (100%), 19/21 học sinh đăng ký thi tuyển sinh lớp 10 (90,5%) và 18/19 học sinh trúng tuyển (đạt 94,7%, tương đương 85,7% tổng số học sinh tốt nghiệp THCS).\n * Luôn có ý thức tự học, bồi dưỡng nâng cao trình độ chuyên môn nghiệp vụ; báo cáo đầy đủ, trung thực, kịp thời với cấp trên khi được yêu cầu.", "khuyet": "Chưa có nhiều giải pháp đột phá trong việc vận động 100% học\n sinh tốt nghiệp THCS tham gia dự thi tuyển sinh lớp 10 (còn 2/21 em chưa đăng ký dự thi)", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "- Chấp hành nghiêm chủ trương sắp xếp, tinh gọn bộ máy của ngành và địa phương; giữ vững lập trường tư tưởng, nhanh chóng ổn định tâm lý, thích ứng tốt với môi trường làm việc và phân công nhiệm vụ mới tại đơn vị sau sắp xếp.\n- Phát huy tinh thần đoàn kết, hòa đồng, tích cực phối hợp và hỗ trợ đồng nghiệp trong các hoạt động chuyên môn, góp phần xây dựng tập thể sư phạm thống nhất, vững mạnh.\n- Thực hiện soạn giảng đúng tiến độ, tích cực đổi mới phương pháp dạy học và ứng dụng công nghệ thông tin nhằm nâng cao chất lượng giáo dục.\n- Hoàn thành tốt các nhiệm vụ được giao và công tác kiêm nhiệm tại trường; chấp hành đầy đủ chế độ thông tin, báo cáo kịp thời, chính xác.", "khuyet": "Trong thời gian đầu sau khi sắp xếp lại trường lớp, đôi lúc việc xem thông báo xử lí còn chậm, bản thân sẽ tiếp tục cố gắng khắc phục, nâng cao tinh thần trách nhiệm để hoàn thành tốt nhiệm vụ được giao.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv16", "stt": 16, "name": "Lưu Ngọc Xuân", "role": "Đảng viên", "dept": "Tổ Chuyên môn THCS", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Luôn hoàn thành mọi nhiệm vụ được giao.\n - Sống giản dị, trong sáng, lành mạnh, trung thực, hòa nhã, gần gũi với mọi người.\n - Có tinh thần trách nhiệm cao trong giảng dạy, nhiệt tình, tích cực trong công việc được phân công. \n- Hoàn thành tốt nhiệm vụ dạy học môn Toán. Chấp hành tốt kỷ luật, quy chế chuyên môn. \n- Luôn học hỏi đổi mới phương pháp, quan tâm đến học sinh", "khuyet": "- Việc ứng dụng một số phần mềm, công cụ dạy học hiện đại còn hạn chế; cần tiếp tục bồi \ndưỡng, nâng cao năng lực chuyên môn và kỹ năng CNTT.\n - Xử lí thông tin còn chậm. Ít phát biểu trong cuộc họp", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "- Có tinh thần trách nhiệm cao, nhiệt tình, tích cực trong công việc được phân công \n- Luôn hoàn thành mọi nhiệm vụ được giao \n- Sống giản dị, trong sáng, lành mạnh, trung thực, hòa nhã, gần gũi với mọi người", "khuyet": "- Trong một số thời điểm, việc nghiên cứu chuyên sâu các tài liệu và cập nhật \ncác văn bản mới của ngành, đơn vị còn hạn chế, chưa thật sự thường xuyên. \n- Xử lí thông tin còn chậm", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv17", "stt": 17, "name": "Mạc Tố Nguyên", "role": "Đảng viên-TTCM", "dept": "Tổ Chuyên môn THCS", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Tích cực tham gia các hoạt động do trường và Ngành phát động.", "khuyet": "Khả năng tham mưu, đề xuất các giải pháp mới cho chuyên môn cũng như đóng góp ý kiến xây dựng trong đơn vị còn hạn chế.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Chủ động tìm hiểu các phần mềm, ký năng số mới trong công tác và chuyên môn.", "khuyet": "Kỹ năng còn hạn chế và chưa sắp xếp thời gian hợp lí nên việc ứng dụng kỹ năng số còn hạn chế", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv18", "stt": 18, "name": "Huỳnh Thanh Phước", "role": "GV TPT Đội", "dept": "Tổ Chuyên môn THCS", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Có lập trường tư tưởng chính trị vững vàng, phẩm chất đạo đức tốt, lối sống lành mạnh; chấp hành nghiêm các quy định của Đảng, Nhà nước và của ngành; giữ gìn đoàn kết nội bộ.\nCó tinh thần trách nhiệm cao, chủ động, sáng tạo trong thực hiện nhiệm vụ; tích cực đổi mới phương pháp giảng dạy, chuyển đổi số và tổ chức hiệu quả các hoạt động Đội, phong trào thiếu nhi.", "khuyet": "Đôi lúc còn thận trọng, chưa mạnh dạn tham mưu, đề xuất các\n giải pháp đổi mới trong sinh hoạt chi bộ.", "loai": "Hoàn thành xuất sắc nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "- Có tinh thần đoàn kết, trách nhiệm, chủ động thích nghi với môi trường công tác mới sau sáp nhập; tích cực phối hợp, hỗ trợ đồng nghiệp thực hiện nhiệm vụ chung của nhà trường.\n- Chủ động tham mưu thay đổi cách thức hoạt động Đội và phong trào thiếu nhi cho phù hợp tại 04 trụ sở đi vào nề nếp trong thời gian ngắn; phát huy năng lực ứng dụng công nghệ thông tin, chuyển đổi số trong công tác quản lý và tổ chức các hoạt động giáo dục.", "khuyet": "- Công tác tổ chức các hoạt động Đội tại 04 trụ sở đôi lúc chưa đồng đều do điều kiện địa lý và thời gian tổ chức. Cần dành nhiều thời gian để nắm bắt tình hình, xây dựng nền nếp và thống nhất phương thức hoạt động tại các trụ sở.", "loai": "Hoàn thành xuất sắc nhiệm vụ"}], "vc": "Hoàn thành xuất sắc nhiệm vụ"}, {"id": "dv19", "stt": 19, "name": "Hồ Thị Mỹ Linh", "role": "Đảng viên", "dept": "Tổ Khối 4, 5", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Có lập trường tư tưởng vững vàng, chấp hành tốt chủ trương, đường lối của Đảng, \nchính sách, pháp luật của Nhà nước và các quy định của ngành Giáo dục.\n- Có tinh thần trách nhiệm trong công việc, luôn thực hiện tốt nhiệm vụ được Ban Giám hiệu phân công; có ý thức tổ chức kỷ luật, chấp hành tốt nội quy, quy chế làm việc của nhà trường.\n- Thực hiện tương đối tốt công tác văn thư, lưu trữ như: tiếp nhận, phân loại, xử lý, quản lý văn bản đi và đến; sắp xếp, lưu trữ hồ sơ, tài liệu của nhà trường theo quy định.\n- Có tinh thần phối hợp với Ban Giám hiệu, giáo viên và nhân viên trong việc cung cấp, tra cứu hồ sơ, tài liệu phục vụ công tác quản lý và hoạt động giáo dục.\n- Có thái độ hòa nhã, đoàn kết, tôn trọng đồng nghiệp, sẵn sàng hỗ trợ mọi người khi cần thiết.\n- Luôn có ý thức học hỏi, tiếp thu ý kiến đóng góp để nâng cao trình độ chuyên môn, nghiệp vụ và hoàn thành nhiệm vụ được giao.", "khuyet": "- Việc sắp xếp, hệ thống hóa một số hồ sơ, tài liệu đôi lúc chưa thật sự khoa học; công tác cập nhật và hoàn thiện hồ sơ có thời điểm còn chậm.\n- Việc ứng dụng công nghệ thông tin và sử dụng các phần mềm phục vụ công tác văn thư, lưu trữ đôi lúc còn hạn chế, chưa khai thác hết các tính năng của phần mềm.\n- Công tác tham mưu, đề xuất một số giải pháp nhằm nâng cao hiệu quả quản lý hồ sơ, tài liệu đôi khi chưa thật sự chủ động.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "- Có lập trường tư tưởng vững vàng, chấp hành tốt chủ trương, đường lối của Đảng, chính sách, pháp luật của Nhà nước và các quy định của ngành giáo dục.\n- Có tinh thần trách nhiệm trong công việc, luôn chủ động thực hiện nhiệm vụ được phân công; có ý thức giữ gìn phẩm chất đạo đức, lối sống, tác phong chuẩn mực của người viên chức.\n- Quan tâm, gần gũi, lắng nghe và chia sẻ với học sinh; luôn tôn trọng, bảo mật thông tin cá nhân của học sinh trong quá trình tư vấn, hỗ trợ tâm lý.\n- Thực hiện công tác tư vấn tâm lý học đường, hỗ trợ học sinh gặp khó khăn trong học tập, giao tiếp, quan hệ bạn bè, gia đình và những vấn đề về cảm xúc, tâm lý.\n- Tích cực phối hợp với giáo viên chủ nhiệm, phụ huynh, Ban Giám hiệu và các bộ phận liên quan trong việc nắm bắt tình hình học sinh, kịp thời hỗ trợ những trường hợp cần quan tâm.\n- Có tinh thần trách nhiệm trong công tác xã hội trường học; quan tâm đến học sinh có hoàn cảnh khó khăn, học sinh cần được hỗ trợ, giúp đỡ và tạo điều kiện để các em hòa nhập với tập thể.\n7. Sau khi sáp nhập trường TH&THCS, bản thân có ý thức thích nghi với môi trường làm việc mới, chủ động tìm hiểu tình hình học sinh ở các cấp học, phối hợp với đồng nghiệp để thực hiện nhiệm vụ chung, tìm hiểu và bồi dưỡng kiến thức mới với vai trò mới.", "khuyet": "- Trong thời gian đầu sau sáp nhập, việc nắm bắt đặc điểm tâm lý, hoàn cảnh gia đình và tình hình học tập của học sinh ở cả mỗi cấp học đôi lúc chưa thật sự kịp thời.\n- Công tác phối hợp với giáo viên chủ nhiệm và phụ huynh ở một số trường hợp chưa được thường xuyên, liên tục.\n- Việc tổ chức các hoạt động tư vấn tâm lý, truyền thông giáo dục kỹ năng sống và phòng ngừa các vấn đề tâm lý cho học sinh đôi lúc còn ít.\n- Kinh nghiệm xử lý một số tình huống tâm lý phức tạp, đặc biệt đối với học sinh ở cấp tiểu học chưa hoàn thiện.\n- Việc ứng dụng công nghệ thông tin trong công tác tư vấn tâm lý, công tác xã hội đôi lúc chưa thật sự linh hoạt.\nIII. HẠN CHẾ\n- Chưa có kinh nghiệm , chuyên môn cao, vì đây là nhiệm vụ mới sau sáp nhập\n- Điều kiện tổ chức các hoạt động tư vấn chuyên đề còn ít.\n- Việc xây dựng hồ sơ theo dõi, đánh giá kết quả hỗ trợ học sinh đôi lúc chưa thật sự khoa học và đồng bộ, do tự học hỏi chưa có chuyên môn về tư vấn.\n- Chưa có cơ hội tham gia các lớp tập huấn chuyên sâu về tư vấn tâm lý học đường và công tác xã hội trong trường học, nhất là đối với những vấn đề tâm lý thường gặp ở học sinh", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv20", "stt": 20, "name": "Tôn Thị Thanh Tuyền", "role": "Đảng viên", "dept": "Tổ Khối 4, 5", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Trung thành với chủ nghĩa Mác - Lênin, tư tưởng Hồ Chí Minh và đường lối đổi mới của Đảng. Chấp hành, tuyên truyền, vận động gia đình và nhân dân thực hiện chủ trương, đường lối của Đảng, chính sách, pháp luật của Nhà nước. Tham gia các đợt học tập các nghị quyết, chỉ thị; sinh hoạt chính trị để nâng cao bản lĩnh chính trị.Luôn có tư tưởng, chính trị vững vàng, kiên định trước mọi thử thách khó khăn. Luôn thống nhất mọi sửa đổi, bổ sung các Nghị định, Nghị quyết của Nhà nước ban hành.\n- Luôn thể hiện tốt việc giữ gìn đạo đức và lối sống lành mạnh, giữ gìn danh dự, phẩm chất, uy tín của nhà giáo. Không có biểu hiện tiêu cực trong giảng dạy. Bản thân luôn năng động, sáng tạo, quyết liệt trong thực hiện nhiệm vụ; phương pháp làm việc khoa học, dân chủ, đúng nguyên tắc; tinh thần hợp tác, giúp đỡ đồng chí, đồng nghiệp.\n- Chấp hành sự phân công của tổ chức; thực hiện quy định về những điều đảng viên không được làm. Trong công tác luôn chấp hành tốt các quy chế, quy định của ngành. Mẫu mực, gắn bó với công việc, tạo sự đoàn kết thống nhất với đồng nghiệp trong cơ quan. Trung thực trong thi cử, đánh giá xếp loại học sinh.\n- Thực hiện tốt nhiệm vụ của người đảng viên: Luôn tham gia học tập nghị quyết nghiêm túc và đầy đủ, không vi phạm vào những điều đảng viên không được làm, thường xuyên giữ mối liên hệ nơi cư trú.\n- Thực hiện tốt nhiệm vụ của người giáo viên và kiêm nhiệm: Đảm bảo giảng dạy đầy đủ chương trình theo quy định, đánh giá học sinh công bằng, khách quan, luôn xây dựng tinh thần đoàn kết trong tổ khối; dự giờ, thăm lớp giáo viên trong khối thường xuyên để trao dồi kinh nghiệm chuyên môn bản thân và đồng nghiệp; phối hợp tốt với phụ huynh học sinh trong công tác giáo dục học sinh. Tham gia đầy đủ và đạt các phong trào do trường, ngành phát động.", "khuyet": "Trong tổ chuyên môn, một số giáo viên còn chậm trong việc vận dụng trí tuệ nhân tạo vào giảng dạy.\nTỉ lệ đạt của phong trào giáo viên dạy giỏi cấp trường chưa cao (50%)", "loai": "Hoàn thành xuất sắc nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "- Về tư tưởng chính trị: Trung thành với chủ nghĩa Mác - Lênin, tư tưởng Hồ Chí Minh và đường lối đổi mới của Đảng; chấp hành, tuyên truyền, vận động gia đình và nhân dân thực hiện chủ trương, đường lối của Đảng, chính sách, pháp luật của Nhà nước; việc học tập các nghị quyết, chỉ thị, tham gia các đợt sinh hoạt chính trị để nâng cao bản lĩnh chính trị.\n- Về phẩm chất đạo đức, lối sống: Học tập tốt việc làm theo tư tưởng, đạo đức, phong cách Hồ Chí Minh; luôn giữ gìn đạo đức, lối sống, phát huy tính tiền phong, gương mẫu của người đảng viên và quan hệ mật thiết với nhân dân; luôn lắng nghe, tiếp thu sửa chữa khuyết điểm và đấu tranh với các biểu hiện quan liêu, tham nhũng, lãng phí, tiêu cực; có ý thức xây dựng địa phương, cơ quan, đơn vị và giữ gìn đoàn kết nội bộ.\n- Về ý thức tổ chức kỷ luật: Chấp hành sự phân công của tổ chức; thực hiện quy định về những điều đảng viên không được làm và các nội quy, quy chế của địa phương, cơ quan, đơn vị; các nguyên tắc, chế độ sinh hoạt đảng, đóng đảng phí theo quy định; gương mẫu thực hiện nghĩa vụ công dân và thường xuyên giữ mối liên hệ với chi ủy, đảng ủy cơ sở nơi cư trú; trách nhiệm nêu gương của đảng viên.\n- Về tác phong, lề lối làm việc: Bản thân luôn năng động, sáng tạo, quyết liệt trong thực hiện nhiệm vụ; phương pháp làm việc khoa học, dân chủ, đúng nguyên tắc; tinh thần hợp tác, giúp đỡ đồng chí, đồng nghiệp.\n- Việc đấu tranh phòng, chống những biểu hiện suy thoái về tư tưởng chính trị, đạo đức, lối sống, “tự diễn biến”, “tự chuyển hóa” của cá nhân: Bản thân không có biểu hiện suy thoái về tư tưởng, chính trị, đạo đức lối sống, “tự chuyển biến”, “tự chuyển hóa” \n- Thực hiện tốt nhiệm vụ của người đảng viên: Luôn đoàn kết xây dựng chi bô, tham gia học tập nghị quyết nghiêm túc và đầy đủ, uôn nâng cao tinh thần tự phê bình và phê bình trong chi bộ, đóng đảng phí đầy đủ theo quy định, không vi phạm vào những điều đảng viên không được làm, thường xuyên giữ mối liên hệ nơi cư trú.\n- Thực hiện tốt nhiệm vụ của người giáo viên: Đảm bảo giảng dạy đầy đủ chương trình theo quy định, đánh giá học sinh công bằng, khách quan, luôn xây dựng tinh thần đoàn kết trong tổ khối; phối hợp tốt với phụ huynh học sinh trong công tác giáo dục học sinh; luôn gương mẫu giữ gìn phẩm chất đạo đức của người giáo viên; tham gia các phong trào do trường, ngành phát động. \n- Thực hiện tốt nhiệm vụ của người công đoàn viên: tham gia các phong trào do công đoàn phát động; luôn có ý thức xây dựng tinh thần đoàn kết đoàn viên với nhau; đóng đoàn phí đầy đủ theo quy định.\n- Kết quả thực hiện các chỉ tiêu, nhiệm vụ được giao trong năm:\n + Duy trì sĩ số từ đầu năm: 29/29.\n + Học sinh tham gia Bảo hiểm y tế: 29/29; Bảo hiểm tai nạn: 16/29.\n + Tuyên truyền, vận động CMHS làm căn cước công dân cho HS: 28/29\n + Hỗ trợ CMHS định danh mức 2; Tích hợp BHYT cho HS.\n + Kết quả kiểm tra giữa kì I: Hoàn thành tốt: 02 em; Hoàn thành: 18 em; Chưa hoàn thành: 09 em\n- Bản thân luôn có trách nhiệm trong việc thực hiện nhiệm vụ được giao và hoàn toàn cam đoan đánh giá kết quả đánh giá chất lượng học sinh chính xác công bằng, khách quan.", "khuyet": "Tỉ lệ học sinh chưa hoàn thành của lớp có giảm so với khảo sát đầu năm nhưng vẫn cao hơn mục tiêu đề ra.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành xuất sắc nhiệm vụ"}, {"id": "dv21", "stt": 21, "name": "Trần Quốc Thanh", "role": "Đảng viên-Giáo viên", "dept": "Tổ GVBM Tiểu học", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Có lập trường tư tưởng vững vàng, chấp hành tốt chủ trương, đường lối của Đảng, \nchính sách, pháp luật của Nhà nước; có ý thức giữ gìn phẩm chất chính trị của người đảng viên.", "khuyet": "Đôi lúc chưa thật sự mạnh dạn trong việc tham gia đóng góp ý kiến,\n đề xuất các giải pháp mới trong sinh hoạt chi bộ và hoạt động chuyên môn.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Có phẩm chất đạo đức tốt, lối sống lành mạnh, giản dị; đoàn kết, hòa đồng với đồng nghiệp, có tinh thần trách nhiệm và ý thức xây dựng tập thể.", "khuyet": "Việc nghiên cứu, cập nhật một số văn bản, nghị quyết và ứng dụng công nghệ thông tin trong công tác đôi lúc chưa thật sự thường xuyên; cần chủ động hơn trong việc tự học, tự bồi dưỡng để nâng cao năng lực bản thân.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv22", "stt": 22, "name": "Trần Thị Thu", "role": "Đảng viên, giáo viên", "dept": "Tổ khối 2-3", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Trong giai đoạn trước sắp xếp trường, bản thân luôn có tinh thần trách nhiệm trong công việc.\n Luôn đoàn kết, hòa đồng, hỗ trợ đồng nghiệp; tích cực tham gia các hoạt động của nhà trường. \nTrong công tác giảng dạy, bản thân luôn cố gắng hoàn thành tốt nhiệm vụ được giao, \nquan tâm đến học sinh, chủ động đổi mới phương pháp dạy học, phối hợp tốt với phụ huynh nhằm nâng cao chất lượng giáo dục.", "khuyet": "Việc phối hợp, trao đổi thông tin với đồng nghiệp tại các \nđiểm trường còn lại có lúc chưa kịp thời.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Sau khi sắp xếp trường, bản thân luôn chủ động thích nghi với môi trường làm việc mới, chấp hành tốt sự phân công của lãnh đạo nhà trường, giữ tinh thần đoàn kết, trách nhiệm và tích cực phối hợp với đồng nghiệp trong thực hiện nhiệm vụ.", "khuyet": "Việc nắm bắt, cập nhật một số thông tin giữa các bộ phận có lúc chưa thật sự kịp thời.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv23", "stt": 23, "name": "Trần Thị Diệu Hiền", "role": "Đảng viên, Tổ trưởng chuyên môn, Bí thư Chi đoàn trường", "dept": "Tổ GVBM Tiểu học", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "bản thân luôn chấp hành tốt chủ trương của Đảng, \nchính sách pháp luật của Nhà nước; nêu cao tinh thần trách nhiệm, chủ động trong công tác; hoàn thành vượt mức nhiệm vụ giảng dạy và nhiệm vụ kiêm nhiệm tích cực đổi mới phương pháp dạy học, ứng dụng hiệu quả công nghệ thông tin và chuyển đổi số. Thực hiện tốt nhiệm vụ Bí thư Đoàn Thanh niên, tổ chức hiệu quả các phong trào, đạt nhiều kết quả trong các hội thi, góp phần nâng cao chất lượng hoạt động giáo dục của nhà trường", "khuyet": "Trong thực hiện nhiệm vụ chuyên môn, kết quả giáo dục chưa đạt \nmức toàn diện khi còn 02 học sinh chưa hoàn thành yêu cầu môn học năm học 2025-2026", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Luôn giữ vững lập trường tư tưởng, phẩm chất đạo đức, gương mẫu trong việc thực hiện các quy định của Đảng và pháp luật của Nhà nước. Trong công tác, thể hiện tinh thần tận tụy, trách nhiệm, sáng tạo, chủ động khắc phục khó khăn để nâng cao hiệu quả thực hiện nhiệm vụ. Không ngừng trau dồi chuyên môn, đổi mới hình thức tổ chức dạy học, khai thác tốt các nền tảng công nghệ và thúc đẩy chuyển đổi số trong giáo dục. Trên cương vị Bí thư Đoàn Thanh niên, phát huy vai trò tiên phong, năng động trong tham mưu và triển khai các hoạt động phong trào, tạo được dấu ấn qua các chương trình, hội thi, tổ chức hoạt động, phong trào góp phần xây dựng tập thể nhà trường đoàn kết, tích cực và ngày càng phát triển.", "khuyet": "Việc tổ chức dạy học trực tuyến chưa được thực hiện thường xuyên, số lượng các tiết dạy trực tuyến còn hạn chế so với yêu cầu đổi mới chuyển đổi số và tăng cường ứng dụng công nghệ trong hoạt động dạy học.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành xuất sắc nhiệm vụ"}, {"id": "dv24", "stt": 24, "name": "Ngô Thị Thảo", "role": "Đảng viên", "dept": "Tổ khối 2-3", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Có tinh thần trách nhiệm cao trong công việc, hoàn thành tốt nhiệm vụ được giao. \n Nhiệt tình trong giảng dạy, quan tâm hỗ trợ học sinh; tích cực đổi mới phương pháp dạy học và ứng dụng công nghệ thông tin vào giảng dạy. \n Có tinh thần đoàn kết, phối hợp tốt với đồng nghiệp và phụ huynh học sinh. \n Chấp hành tốt nội quy, quy chế chuyên môn, có ý thức tổ chức kỷ luật tốt.", "khuyet": "Còn 01 HS không tham gia BHYT \n- Còn 01 HS bỏ địa phương.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Luôn hoàn thành tốt nhiệm vụ được giao, có thái độ hòa nhã, gần gũi, tôn trọng đồng nghiệp, học sinh và phụ huynh;", "khuyet": "Kỹ năng sử dụng và chọn lọc thông tin do AI cung cấp đôi lúc còn chưa thành thạo; cần tiếp tục học hỏi để vận dụng phù hợp, bảo đảm tính chính xác và hiệu quả.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv25", "stt": 25, "name": "Võ Văn Điền", "role": "đảng viên", "dept": "Tổ GVBM Tiểu học", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Bản thân có lập trường tư tưởng chính trị vững vàng, chấp hành tốt chủ trương, đường lối của Đảng, chính sách, pháp luật của Nhà nước; thực hiện nghiêm túc các quy định của tổ chức Đảng và của ngành. Có phẩm chất đạo đức tốt,\n lối sống giản dị, đoàn kết, hòa đồng với đồng nghiệp, có tinh thần trách nhiệm trong công việc. Trong thực hiện nhiệm vụ chuyên môn, luôn cố gắng hoàn thành tốt nhiệm vụ giảng dạy môn Giáo dục thể chất, quan tâm rèn luyện sức khỏe, kỹ năng vận động và hình thành thói quen tập luyện thể dục thể thao cho học sinh. Tích cực tham gia các hoạt động, phong trào của nhà trường; có ý thức tự học, tự rèn luyện, giữ gìn phẩm chất của người đảng viên và nhà giáo.", "khuyet": "Trong giao tiếp, ứng xử với một số học sinh có biểu hiện chưa tích cực, đôi lúc chưa thật sự khéo léo.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "- Thường xuyên học tập quán triệt các Nghị quyết của Đảng, gương mẫu thực hiện những chủ trương đường lối, chính sách pháp luật Nhà nước.\n- Luôn nêu cao tinh thần đoàn kết nhất trí trong tổ chức, đơn vị; luôn quan tâm giúp đỡ đồng nghiệp.\n- Tận tụy với công việc, đảm bảo ngày giờ công lao động, khắc phục khó khăn hoàn thành tốt công việc được giao.", "khuyet": "Việc đổi mới phương pháp dạy học và ứng dụng công nghệ thông tin vào môn Giáo dục thể chất đôi lúc chưa thật sự linh hoạt,", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv26", "stt": 26, "name": "Nguyễn Văn Trường", "role": "Đảng viên", "dept": "Tổ GVBM Tiểu học", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Chấp hành nghiêm chủ trương của Đảng, giữ vững phẩm chất đạo đức nhà giáo và tinh thần đoàn kết nội bộ. Hoàn thành tốt công tác giảng dạy, tích cực đổi mới phương pháp và ứng dụng công nghệ thông tin. Thực hiện xuất sắc nhiệm vụ Tổng phụ trách Đội giai đoạn trước ngày 17/8/2026 và hoàn thành xây dựng báo cáo chuyên đề Quý I/2026 về \"Nền nếp – kỷ cương – an toàn: Trách nhiệm của mỗi đảng viên trong nhà trường\".", "khuyet": "Do mới kiêm nhiệm công tác Đội nên việc tổ chức một số phong trào chưa thật sự phong phú, đa dạng về hình thức. Vào các thời điểm cao điểm, do kiêm nhiệm giữa giảng dạy và công tác khác nên việc sắp xếp thời gian, hoàn thiện một số văn bản, báo cáo đôi lúc còn sát thời hạn.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Kiên định lập trường, giữ vững đoàn kết nội bộ tại Trường TH&THCS Vĩnh Gia 2; tích cực tham gia 02 cuộc thi tìm hiểu Văn kiện Đại hội Đảng và cuộc thi chính luận bảo vệ nền tảng tư tưởng của Đảng năm 2026. Thực hiện tốt vai trò Thư ký Chi bộ trong việc ghi chép biên bản, tham mưu hoàn thiện thông báo kết luận, hồ sơ quy hoạch, kiện toàn cấp ủy và đánh giá cuối năm. Tích cực số hóa hồ sơ đảng viên cùng Ban Xây dựng Đảng, triển khai Sổ tay Đảng viên điện tử, cập nhật Cổng dữ liệu dùng chung; hoàn thành tốt giảng dạy và phối hợp tổ chức hiệu quả hoạt động chào mừng 20/11, hỗ trợ Đại hội Liên đội.công chuẩn bị đầu năm học, thực hiện chiến dịch 45 ngày làm sạch dữ liệu.", "khuyet": "Công tác tham mưu với đồng chí Bí thư Chi bộ đôi lúc chưa kịp thời, sát sao, nhất là sau các đợt tập huấn nghiệp vụ còn lúng túng trong việc hệ thống hóa và đề xuất phương án phối hợp triển khai tại Chi bộ. Do kiêm nhiệm giảng dạy và Thư ký Chi bộ với khối lượng hồ sơ, chuyển đổi số lớn nên vào các đợt cao điểm, việc tổng hợp số liệu và hoàn thiện văn bản, báo cáo đôi khi còn sát thời hạn.", "loai": "Hoàn thành xuất sắc nhiệm vụ"}], "vc": "Hoàn thành xuất sắc nhiệm vụ"}, {"id": "dv27", "stt": 27, "name": "Đoàn Minh Hiền", "role": "Chức vụ Đảng: Đảng viên. Chính quyền:\n Tổ phó tổ chuyên GVBM Tiểu học. Đoàn thể: BCH chi đoàn", "dept": "Tổ GVBM Tiểu học", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Trước khi sắp xếp trường học, bản thân luôn nêu cao tinh thần trách nhiệm, chấp hành tốt sự phân công của tổ chức, hoàn thành nhiệm vụ chuyên môn được giao; tích cực tham gia các phong trào thi đua, hoạt động của nhà trường. Có tinh thần đoàn kết, gắn bó, hỗ trợ đồng nghiệp, tích cực đóng góp xây dựng tập thể và thực hiện tốt nhiệm vụ của người đảng viên.", "khuyet": "Chưa tham gia các hoạt động với xã Đoàn do tổ chức các ngày \ndạy nên chưa tham gia đầy đủ.", "loai": "Hoàn thành xuất sắc nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Sau khi thực hiện sắp xếp, tổ chức lại trường học, bản thân luôn giữ vững lập trường tư tưởng chính trị, chấp hành tốt chủ trương của Đảng, chính sách, pháp luật của Nhà nước; đồng thuận và nghiêm túc thực hiện các chủ trương sắp xếp của ngành. Chủ động thích nghi với môi trường làm việc mới, chấp hành sự phân công của tổ chức, giữ gìn tinh thần đoàn kết nội bộ, tích cực phối hợp và hỗ trợ đồng nghiệp giữa các điểm trường. Luôn nêu cao tinh thần trách nhiệm, thực hiện tốt nhiệm vụ chuyên môn được giao, không ngừng đổi mới phương pháp giảng dạy, góp phần ổn định tổ chức và nâng cao chất lượng giáo dục của nhà trường sau sắp xếp.", "khuyet": "Bên cạnh những ưu điểm đạt được, bản thân vẫn còn một số hạn chế như: Việc thích nghi với mô hình tổ chức mới sau sắp xếp trường học đôi lúc chưa thật sự linh hoạt; công tác phối hợp, trao đổi thông tin giữa các điểm trường có lúc chưa kịp thời. Việc tham gia đóng góp ý kiến, đề xuất các giải pháp đổi mới đôi khi chưa thật sự mạnh dạn. Bản thân sẽ tiếp tục khắc phục những hạn chế, nâng cao tinh thần trách nhiệm, chủ động phối hợp với đồng nghiệp và hoàn thành tốt nhiệm vụ được giao.", "loai": "Hoàn thành xuất sắc nhiệm vụ"}], "vc": "Hoàn thành xuất sắc nhiệm vụ"}, {"id": "dv28", "stt": 28, "name": "Đặng Quốc Bửu", "role": "ĐẢNG VIÊN, GIÁO VIÊN", "dept": "Tổ Khối 4, 5", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Thực hiện nghiêm túc quy chế chuyên môn, soạn giảng đầy đủ, tích cực đổi mới phương pháp dạy học và ứng dụng công nghệ thông tin.\nHoàn thành tốt công tác kiểm tra, đánh giá học sinh cuối năm; quan tâm bồi dưỡng học sinh và phụ đạo học sinh còn hạn chế.\nChất lượng bộ môn đạt và vượt chỉ tiêu nhà trường đề ra; 100% học sinh hoàn thành chương trình lớp học.\nThực hiện tốt công tác chủ nhiệm, quan tâm theo dõi tình hình học tập, rèn luyện của học sinh.\nTham gia đầy đủ các lớp tập huấn chuyên môn, bồi dưỡng chính trị hè và theo dõi sinh hoạt hè của học sinh tại địa phương.", "khuyet": "Công tác duy trì sĩ số chưa đạt 100%, lớp phụ trách còn 01 học \nsinh bỏ học trong dịp hè do phụ huynh đi làm ăn xa ngoài địa phương và mang theo con.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Chủ động phối hợp với Ban Giám hiệu, Hội phụ huynh và địa phương vận động học sinh tham gia học tập đầy đủ; hỗ trợ BHYT để tạo điều kiện cho học sinh trở lại trường.\nXây dựng kế hoạch giảng dạy môn được phân công và kế hoạch chủ nhiệm đúng quy định; ổn định nền nếp dạy và học đầu năm.\nTích cực nghiên cứu, ứng dụng công nghệ số trong thiết kế bài giảng; thực hiện nghiêm túc công tác kiểm tra giữa học kỳ I.\nĐảm bảo tiến độ chương trình giảng dạy trong các tháng 8, 9, 10 và 11.\nHoàn thành công tác tổng hợp, đánh giá và hồ sơ kiểm điểm cá nhân đúng thời hạn.", "khuyet": "Việc vận động học sinh trở lại trường sau hè còn gặp khó khăn, phải phối hợp với nhiều lực lượng và tổ chức đến gia đình vận động nhiều lần.\nViệc ứng dụng một số phần mềm công nghệ mới và trí tuệ nhân tạo (AI) vào thiết kế bài giảng đôi lúc chưa thật sự sâu rộng.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}, {"id": "dv29", "stt": 29, "name": "Võ Thanh Phong", "role": "Đảng viên - TTCM", "dept": "Tổ Khối 4, 5", "periods": [{"label": "Giai đoạn trước sắp xếp trường", "uu": "Bản thân có lập trường vững vàng, kiên định mục tiêu độc lập dân tộc. Chấp hành các chủ trương, đường lối, Nghị quyết của Đảng, chính sách pháp luật của Nhà nước. Tham gia học tập đầy đủ các Nghi quyết do ngành và địa phương tổ chức.\n Chủ động trao đổi, chia sẻ, học hỏi đồng nghiệp để thực hiện tốt công việc giảng dạy và nâng cao tay nghề.\n Luôn có ý thức tiếp thu kịp thời và thực hiện tốt chủ trương, thông điệp về phòng chống tiêu cực, bệnh thành tích của cấp trên ban hành. Tuyệt đối không vi phạm những điều đảng viên không được làm.", "khuyet": "Việc triển khai các văn bản liên quan đến đảng viên đôi lúc còn chưa kịp thời.", "loai": "Hoàn thành tốt nhiệm vụ"}, {"label": "Giai đoạn sau sắp xếp trường", "uu": "Bản thân có lập trường vững vàng, kiên định mục tiêu độc lập dân tộc. Chấp hành các chủ trương, đường lối, Nghị quyết của Đảng, chính sách pháp luật của Nhà nước. Tham gia học tập đầy đủ các Nghi quyết do ngành và địa phương tổ chức.\n Chủ động trao đổi, chia sẻ, học hỏi đồng nghiệp để thực hiện tốt công việc giảng dạy và nâng cao tay nghề.\n Luôn có ý thức tiếp thu kịp thời và thực hiện tốt chủ trương, thông điệp về phòng chống tiêu cực, bệnh thành tích của cấp trên ban hành. Tuyệt đối không vi phạm những điều đảng viên không được làm.", "khuyet": "- Việc ứng dụng công nghệ thông tin trong công việc đôi lúc còn chậm.\n- Việc làm định danh mức 2 của lớp chỉ đạt khoảng 83,3%; tích hợp BHYT chỉ đạt khoảng 44,4%.", "loai": "Hoàn thành tốt nhiệm vụ"}], "vc": "Hoàn thành tốt nhiệm vụ"}]</script>
+<script>
+(function(){
+"use strict";
+var MEMBERS = JSON.parse(document.getElementById("data").textContent);
+var BYID = {}; MEMBERS.forEach(function(m){ BYID[m.id] = m; });
+var SECTIONS = [
+  {key:"uu", title:"Ưu điểm"},
+  {key:"khuyet", title:"Khuyết điểm, hạn chế"},
+  {key:"loai", title:"Mức xếp loại tự đánh giá"}
+];
+
+/* ===== DÁN URL ỨNG DỤNG WEB (Apps Script) VÀO ĐÂY ===== */
+var API_URL = "DAN_URL_WEB_APP_VAO_DAY";
+var API_READY = /^https:\/\/script\.google\.com\//.test(API_URL);
+async function api(body){
+  var res = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
+  var j = await res.json();
+  if(!j.ok) throw new Error(j.error || "error");
+  return j;
+}
+function getToken(){
+  var t = lsGet("dv_token");
+  if(typeof t !== "string" || !/^[a-f0-9]{32}$/.test(t)){ t = rand(); lsSet("dv_token", t); }
+  return t;
+}
+function saveFile(name, text, type){
+  var b = new Blob([text], {type:type}); var a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+var S = {
+  db:null, user:null, ready:false, isAdmin:false, slow:false, dbError:"",
+  view:"review", config:null, reviews:[], reviewsLoaded:false,
+  detailId:"", pickId:"",
+  draft:null, draftFor:"", submitted:false, editing:false, submitMsg:"", submitErr:"", busy:false,
+  delConfirm:"", exportMsg:"", uid:null, own:{}, adminPw:"", loginErr:"", listSig:""
+};
+
+function el(tag, props){
+  var n = document.createElement(tag);
+  props = props || {};
+  Object.keys(props).forEach(function(k){
+    var v = props[k];
+    if(v===false || v==null) return;
+    if(k==="class") n.className = v;
+    else if(k==="text") n.textContent = v;
+    else if(k.slice(0,2)==="on") n.addEventListener(k.slice(2), v);
+    else if(v===true) n.setAttribute(k,"");
+    else n.setAttribute(k,v);
+  });
+  for(var i=2;i<arguments.length;i++){
+    var kids = [].concat(arguments[i]);
+    kids.forEach(function(c){ if(c==null||c===false) return; n.append(c && c.nodeType ? c : document.createTextNode(String(c))); });
+  }
+  return n;
+}
+function fmtTime(ts){
+  if(!ts) return "";
+  try{ return new Date(ts).toLocaleString("vi-VN"); }catch(e){ return ""; }
+}
+function rand(){
+  var a = new Uint8Array(16); crypto.getRandomValues(a);
+  return Array.prototype.map.call(a,function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
+}
+function lsGet(k){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function blankItems(){ var o = {}; SECTIONS.forEach(function(s){ o[s.key] = {agree:false, note:""}; }); return o; }
+function curMember(){
+  var c = S.config;
+  return (c && c.open && BYID[c.memberId]) ? BYID[c.memberId] : null;
+}
+function reviewsOf(id){
+  return S.reviews.filter(function(r){ return r.memberId===id; })
+    .sort(function(a,b){ return (a.createdAt||0)-(b.createdAt||0) || (a.id<b.id?-1:1); });
+}
+
+/* ---------- self-evaluation content ---------- */
+function sectionContent(m, key){
+  var wrap = el("div");
+  m.periods.forEach(function(p){
+    var txt = p[key];
+    var box = el("div",{class:"period"});
+    if(p.label) box.append(el("div",{class:"lbl",text:p.label}));
+    box.append(el("div",{text: txt || "(Không có nội dung)"}));
+    wrap.append(box);
+  });
+  if(key==="loai" && m.vc){
+    wrap.append(el("div",{class:"period"}, el("div",{class:"lbl",text:"Xếp loại viên chức năm học 2025–2026"}), el("div",{text:m.vc})));
+  }
+  return wrap;
+}
+
+/* ---------- reviewer form ---------- */
+function ensureDraft(m){
+  if(S.draftFor===m.id && S.draft) return;
+  var mine = S.own[m.id];
+  S.draftFor = m.id;
+  S.draft = (mine && mine.items) ? JSON.parse(JSON.stringify(mine.items)) : blankItems();
+  S.submitted = !!mine;
+  S.editing = false; S.submitMsg=""; S.submitErr="";
+}
+function hasInput(d){
+  return SECTIONS.some(function(s){ return d[s.key].agree || d[s.key].note.trim(); });
+}
+async function submit(){
+  var m = curMember(); if(!m || S.busy) return;
+  if(!hasInput(S.draft)){ S.submitErr = "Vui lòng tích “Thống nhất” hoặc nhập ý kiến ở ít nhất một mục."; render(); return; }
+  S.busy = true; S.submitErr=""; render();
+  var items = {}; SECTIONS.forEach(function(s){ items[s.key] = {agree:!!S.draft[s.key].agree, note:S.draft[s.key].note.trim()}; });
+  try{
+    await api({action:"submit", memberId:m.id, memberName:m.name, token:getToken(), items:items});
+    S.own[m.id] = {items:items}; S.draft = items; S.submitted = true; S.editing = false;
+    S.submitMsg = "Đã gửi ý kiến. Cảm ơn đồng chí!";
+  }catch(e){
+    S.submitErr = e.message==="closed" ? "Đợt đánh giá đã đóng hoặc đã chuyển sang đảng viên khác. Vui lòng tải lại trang."
+      : "Không gửi được ý kiến ("+e.message+"). Vui lòng thử lại.";
+  }
+  S.busy = false; render();
+}
+function renderReview(){
+  var box = el("div");
+  var m = curMember();
+  if(!S.ready){
+    box.append(el("div",{class:"card empty",text:"Đang tải…"}));
+    return box;
+  }
+  if(!m){
+    var closed = S.config && !S.config.open;
+    box.append(el("div",{class:"card empty"},
+      el("h2",{text: closed ? "Đợt đánh giá đã đóng" : "Chưa có đảng viên nào được mở đánh giá"}),
+      el("div",{class:"sub",text:"Vui lòng chờ người quản lý mở đợt đánh giá tiếp theo."})));
+    return box;
+  }
+  ensureDraft(m);
+  var locked = S.submitted && !S.editing;
+  var head = el("div",{class:"card"},
+    el("div",{class:"sub",text:"Đảng viên được yêu cầu đánh giá"}),
+    el("div",{class:"member-head"},
+      el("div",{class:"name",text:m.name}),
+      el("div",{class:"sub",text:[m.role, m.dept].filter(Boolean).join(" · ")})),
+    el("div",{class:"note",text:"Ý kiến của bạn hiển thị ẩn danh: người quản lý chỉ thấy “Người thứ 1, Người thứ 2…”, không thấy tên bạn. Để sửa lại ý kiến sau khi gửi, hãy dùng cùng trình duyệt này."}));
+  box.append(head);
+
+  var g = el("div",{class:"grid"});
+  g.append(el("div",{class:"hd",text:"Nội dung đảng viên tự nhận xét"}), el("div",{class:"hd",text:"Thống nhất"}), el("div",{class:"hd",text:"Đóng góp ý kiến"}));
+  SECTIONS.forEach(function(s, i){
+    var last = i===SECTIONS.length-1 ? " last" : "";
+    var cb = el("input",{type:"checkbox", id:"ag_"+s.key, disabled:locked});
+    cb.checked = !!S.draft[s.key].agree;
+    cb.addEventListener("change", function(){ S.draft[s.key].agree = cb.checked; });
+    var ta = el("textarea",{placeholder:"Nhập ý kiến đóng góp (nếu có)…", disabled:locked, "aria-label":"Đóng góp ý kiến về "+s.title});
+    ta.value = S.draft[s.key].note;
+    ta.addEventListener("input", function(){ S.draft[s.key].note = ta.value; });
+    g.append(
+      el("div",{class:last}, el("h3",{text:s.title}), el("div",{class:"content"}, sectionContent(m, s.key))),
+      el("div",{class:"agree"+last}, el("label",{for:"ag_"+s.key}, cb, "Thống nhất")),
+      el("div",{class:last}, el("div",{class:"mlabel",text:"Đóng góp ý kiến"}), ta)
+    );
+  });
+  box.append(el("div",{class:"card"}, g));
+
+  var act = el("div",{class:"card"});
+  if(S.submitErr) act.append(el("div",{class:"msg err",text:S.submitErr}));
+  if(S.submitMsg && S.submitted) act.append(el("div",{class:"msg ok",text:S.submitMsg}));
+  if(locked){
+    act.append(el("div",{class:"row"},
+      el("span",{class:"badge ok",text:"Bạn đã gửi ý kiến cho đảng viên này"}),
+      el("button",{class:"btn",text:"Sửa ý kiến",onclick:function(){ S.editing=true; S.submitMsg=""; render(); }})));
+  }else{
+    act.append(el("button",{class:"btn primary",disabled:S.busy,text:S.busy?"Đang gửi…":(S.submitted?"Cập nhật ý kiến":"Gửi ý kiến"),onclick:submit}));
+  }
+  box.append(act);
+  return box;
+}
+
+/* ---------- admin ---------- */
+async function setCurrent(id, open){
+  try{
+    var j = await api({action:"setConfig", pw:S.adminPw, memberId:id, open:open});
+    S.config = j.config; S.exportMsg = ""; render();
+  }catch(e){ S.exportMsg = "Không lưu được cài đặt ("+e.message+")."; render(); }
+}
+async function delReview(id){
+  try{ await api({action:"delete", pw:S.adminPw, id:id}); S.delConfirm=""; await loadList(true); }
+  catch(e){ S.exportMsg = "Không xóa được ("+e.message+")."; render(); }
+}
+async function loadList(force){
+  if(!S.isAdmin) return;
+  try{
+    var j = await api({action:"list", pw:S.adminPw});
+    var sig = JSON.stringify(j.reviews);
+    S.reviews = j.reviews; S.reviewsLoaded = true;
+    if(force || sig !== S.listSig){ S.listSig = sig; render(); }
+  }catch(e){
+    if(e.message==="unauthorized"){ S.isAdmin=false; S.adminPw=""; S.view="login"; }
+    else S.dbError = "Không đọc được danh sách ý kiến ("+e.message+").";
+    render();
+  }
+}
+function agreeStats(list, key){
+  var n = list.filter(function(r){ return r.items && r.items[key] && r.items[key].agree; }).length;
+  return n+"/"+list.length;
+}
+function csvCell(v){ v = String(v==null?"":v); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+function exportData(kind, onlyId){
+  var stamp = new Date().toISOString().slice(0,10);
+  if(kind==="csv"){
+    var rows = [["STT","Đảng viên","Người góp ý","Nội dung","Thống nhất","Đóng góp ý kiến","Thời gian gửi"]];
+    MEMBERS.forEach(function(m){
+      if(onlyId && m.id!==onlyId) return;
+      reviewsOf(m.id).forEach(function(r,i){
+        SECTIONS.forEach(function(s){
+          var it = (r.items||{})[s.key] || {};
+          rows.push([m.stt, m.name, "Người thứ "+(i+1), s.title, it.agree?"Có":"", it.note||"", fmtTime(r.updatedAt||r.createdAt)]);
+        });
+      });
+    });
+    var csv = "\uFEFF" + rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n");
+    saveFile((onlyId ? "y-kien-"+BYID[onlyId].stt+"-"+stamp : "y-kien-dang-vien-"+stamp)+".csv", csv, "text/csv;charset=utf-8");
+  }else{
+    var out = MEMBERS.map(function(m){
+      return {dangVien:m.name, yKien:reviewsOf(m.id).map(function(r,i){ return {nguoiGopY:"Người thứ "+(i+1), thoiGian:fmtTime(r.updatedAt||r.createdAt), noiDung:r.items}; })};
+    });
+    saveFile("y-kien-dang-vien-"+stamp+".json", JSON.stringify(out,null,2), "application/json");
+  }
+}
+function renderDetail(m){
+  var list = reviewsOf(m.id);
+  var box = el("div",{class:"card"});
+  box.append(el("div",{class:"row",style:"justify-content:space-between"},
+    el("div",{class:"member-head"}, el("div",{class:"name",text:m.name}), el("div",{class:"sub",text:[m.role,m.dept].filter(Boolean).join(" · ")})),
+    el("button",{class:"btn small",text:"Đóng",onclick:function(){ S.detailId=""; render(); }})));
+  var d = el("details");
+  d.append(el("summary",{text:"Xem nội dung tự nhận xét của đảng viên"}));
+  SECTIONS.forEach(function(s){ d.append(el("h3",{text:s.title}), el("div",{class:"content"}, sectionContent(m,s.key))); });
+  box.append(d);
+  if(!list.length){ box.append(el("div",{class:"empty",text:"Chưa có ý kiến nào cho đảng viên này."})); return box; }
+  box.append(el("div",{class:"sub",text:"Tổng số người góp ý: "+list.length}));
+  SECTIONS.forEach(function(s){
+    var tb = el("table");
+    tb.append(el("thead",{}, el("tr",{}, el("th",{text:"Người góp ý"}), el("th",{text:"Thống nhất"}), el("th",{text:"Đóng góp ý kiến"}), el("th",{text:""}))));
+    var body = el("tbody");
+    list.forEach(function(r,i){
+      var it = (r.items||{})[s.key] || {agree:false,note:""};
+      var del = (S.delConfirm===r.id)
+        ? el("span",{}, el("button",{class:"btn small danger",text:"Xác nhận xóa",onclick:function(){ delReview(r.id); }}), " ", el("button",{class:"btn small",text:"Hủy",onclick:function(){ S.delConfirm=""; render(); }}))
+        : el("button",{class:"btn small",text:"Xóa",title:"Xóa toàn bộ phiếu của người này",onclick:function(){ S.delConfirm=r.id; render(); }});
+      body.append(el("tr",{},
+        el("td",{class:"c",text:"Người thứ "+(i+1)}),
+        el("td",{class:"c"}, it.agree ? el("span",{class:"yes",text:"✓ Thống nhất"}) : el("span",{class:"no",text:"—"})),
+        el("td",{class:"txt",text:it.note || "—"}),
+        el("td",{class:"c"}, s===SECTIONS[SECTIONS.length-1] ? del : null)));
+    });
+    tb.append(body);
+    box.append(el("h3",{style:"margin-top:16px"}, s.title+" ", el("span",{class:"badge ok",text:agreeStats(list,s.key)+" thống nhất"})), el("div",{class:"scroll"}, tb));
+  });
+  return box;
+}
+function renderAdmin(){
+  var box = el("div");
+  var cur = S.config;
+  var pick = S.pickId || (cur && cur.memberId) || "";
+  var sel = el("select",{"aria-label":"Chọn đảng viên cần đánh giá"});
+  sel.append(el("option",{value:"",text:"— Chọn đảng viên —"}));
+  MEMBERS.forEach(function(m){ var o = el("option",{value:m.id,text:m.stt+". "+m.name}); if(m.id===pick) o.selected = true; sel.append(o); });
+  sel.addEventListener("change", function(){ S.pickId = sel.value; render(); });
+  var status = (cur && cur.open && BYID[cur.memberId])
+    ? el("span",{class:"badge ok",text:"Đang mở: "+BYID[cur.memberId].name})
+    : el("span",{class:"badge warn",text:"Chưa mở đánh giá"});
+  var c1 = el("div",{class:"card"},
+    el("h2",{text:"Yêu cầu đánh giá đảng viên"}),
+    el("div",{class:"sub",text:"Chọn đảng viên rồi bấm “Mở đánh giá”: người góp ý sẽ thấy tên và nội dung tự nhận xét của đảng viên đó."}),
+    el("div",{class:"row",style:"margin:12px 0"}, sel,
+      el("button",{class:"btn primary",disabled:!pick,text:"Mở đánh giá",onclick:function(){ setCurrent(pick,true); }}),
+      el("button",{class:"btn",disabled:!(cur&&cur.open),text:"Đóng đánh giá",onclick:function(){ setCurrent(cur.memberId,false); }})),
+    status);
+  box.append(c1);
+
+  var c2 = el("div",{class:"card"});
+  c2.append(el("div",{class:"row",style:"justify-content:space-between"},
+    el("h2",{text:"Tổng hợp ý kiến theo đảng viên"}),
+    el("div",{class:"row"},
+      el("button",{class:"btn small",text:"Làm mới",onclick:function(){ loadList(true); }}), el("button",{class:"btn small",text:"Tải CSV (mở bằng Excel)",onclick:function(){ exportData("csv"); }}),
+      el("button",{class:"btn small",text:"Tải bản sao lưu JSON",onclick:function(){ exportData("json"); }}))));
+  if(S.exportMsg) c2.append(el("div",{class:"msg err",text:S.exportMsg}));
+  if(S.slow && !S.reviewsLoaded) c2.append(el("div",{class:"msg warn",text:"Chưa kết nối được dữ liệu, dữ liệu hiển thị có thể chưa mới nhất."}));
+  if(S.dbError) c2.append(el("div",{class:"msg err",text:S.dbError}));
+  var tb = el("table");
+  tb.append(el("thead",{}, el("tr",{}, el("th",{text:"STT"}), el("th",{text:"Đảng viên"}), el("th",{text:"Tổ / chức vụ"}), el("th",{text:"Số ý kiến"}), el("th",{text:"Đọc / Tải"}))));
+  var body = el("tbody");
+  MEMBERS.forEach(function(m){
+    var n = reviewsOf(m.id).length;
+    var tr = el("tr",{class:"clickable",tabindex:"0",onclick:function(){ S.detailId = m.id; render(); setTimeout(function(){ var d=document.getElementById("detail"); if(d) d.scrollIntoView({behavior:"smooth"}); },0); }},
+      el("td",{class:"c",text:m.stt}), el("td",{text:m.name}), el("td",{text:[m.dept,m.role].filter(Boolean).join(" · ")}),
+      el("td",{class:"c"}, el("span",{class:"badge"+(n?" ok":""),text:String(n)})),
+      el("td",{class:"c"},
+        el("button",{class:"btn small",text:"Đọc",onclick:function(e){ e.stopPropagation(); S.detailId = m.id; render(); setTimeout(function(){ var d=document.getElementById("detail"); if(d) d.scrollIntoView({behavior:"smooth"}); },0); }}),
+        " ",
+        el("button",{class:"btn small",disabled:!n,text:"Tải",title:"Tải ý kiến của đảng viên này (CSV)",onclick:function(e){ e.stopPropagation(); exportData("csv", m.id); }})));
+    tr.setAttribute("data-q", (m.name+" "+m.dept+" "+m.role).toLowerCase());
+    tr.hidden = !!S.q && tr.getAttribute("data-q").indexOf(S.q.toLowerCase())<0;
+    tr.addEventListener("keydown", function(e){ if(e.key==="Enter"){ S.detailId=m.id; render(); } });
+    body.append(tr);
+  });
+  tb.append(body);
+  var search = el("input",{type:"search",placeholder:"Tìm đảng viên theo tên, tổ, chức vụ…","aria-label":"Tìm đảng viên",style:"width:100%;max-width:420px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px;margin:8px 0"});
+  search.value = S.q || "";
+  search.addEventListener("input", function(){
+    S.q = search.value;
+    var q = S.q.toLowerCase();
+    body.querySelectorAll("tr").forEach(function(r){ r.hidden = !!q && r.getAttribute("data-q").indexOf(q)<0; });
+  });
+  c2.append(search, el("div",{class:"scroll"},tb));
+  box.append(c2);
+  if(S.detailId && BYID[S.detailId]){ var dv = renderDetail(BYID[S.detailId]); dv.id="detail"; box.append(dv); }
+  return box;
+}
+
+/* ---------- shell ---------- */
+function renderLogin(){
+  var pw = el("input",{type:"password",placeholder:"Mật khẩu quản lý",autocomplete:"current-password","aria-label":"Mật khẩu quản lý",style:"width:100%;max-width:360px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px"});
+  var err = el("div");
+  async function go(){
+    if(!pw.value) return;
+    try{
+      await api({action:"login", pw:pw.value});
+      S.adminPw = pw.value; S.isAdmin = true; S.view = "admin"; S.loginErr = "";
+      await loadList(true);
+    }catch(e){
+      S.loginErr = e.message==="unauthorized" ? "Sai mật khẩu." : (e.message==="no_password" ? "Chưa đặt ADMIN_PASSWORD trong Apps Script." : "Không đăng nhập được ("+e.message+").");
+      render();
+    }
+  }
+  pw.addEventListener("keydown", function(e){ if(e.key==="Enter") go(); });
+  if(S.loginErr) err.append(el("div",{class:"msg err",text:S.loginErr}));
+  return el("div",{class:"card"},
+    el("h2",{text:"Đăng nhập người quản lý"}),
+    el("div",{class:"row",style:"margin:12px 0"}, pw,
+      el("button",{class:"btn primary",text:"Đăng nhập",onclick:go}),
+      el("button",{class:"btn",text:"Quay lại",onclick:function(){ S.view="review"; S.loginErr=""; render(); }})),
+    err);
+}
+function render(){
+  var app = document.getElementById("app");
+  var y = window.scrollY;
+  app.textContent = "";
+  var top = el("header",{class:"top"},
+    el("div",{}, el("h1",{text:"Nhận xét đảng viên"}), el("div",{class:"sub",text:"Chi bộ · Góp ý ẩn danh theo từng đảng viên"})));
+  if(S.isAdmin){
+    top.append(el("div",{class:"tabs",role:"tablist"},
+      el("button",{class:"tab",role:"tab","aria-selected":String(S.view==="admin"),text:"Quản lý",onclick:function(){ S.view="admin"; render(); }}),
+      el("button",{class:"tab",role:"tab","aria-selected":String(S.view==="review"),text:"Góp ý",onclick:function(){ S.view="review"; render(); }})));
+  }
+  app.append(top);
+  if(!API_READY){
+    app.append(el("div",{class:"card"}, el("h2",{text:"Chưa kết nối nơi lưu dữ liệu"}),
+      el("div",{class:"sub",text:"Người quản lý cần dán URL ứng dụng web Google Apps Script vào biến API_URL trong file index.html."})));
+    return;
+  }
+  if(S.dbError && S.view!=="admin") app.append(el("div",{class:"msg err",text:S.dbError}));
+  if(S.isAdmin) app.append(S.view==="admin" ? renderAdmin() : renderReview());
+  else if(S.view==="login") app.append(renderLogin());
+  else{
+    app.append(renderReview());
+    app.append(el("div",{class:"sub",style:"text-align:center;margin:16px 0"},
+      el("button",{class:"btn small",text:"Dành cho người quản lý",onclick:function(){ S.view="login"; render(); }})));
+  }
+  window.scrollTo(0,y);
+}
+async function fetchOwn(id){
+  try{
+    var j = await api({action:"own", memberId:id, token:getToken()});
+    S.own[id] = j.review ? {items:j.review} : null;
+  }catch(e){ S.own[id] = null; }
+}
+async function pollConfig(first){
+  try{
+    var j = await api({action:"config"});
+    var next = j.config && j.config.memberId ? j.config : (j.config || null);
+    var prev = S.config;
+    var same = prev && next && prev.memberId===next.memberId && prev.open===next.open;
+    S.config = next; S.dbError = "";
+    var m = curMember();
+    if(m && S.own[m.id]===undefined) await fetchOwn(m.id);
+    if(first || !same) render();
+  }catch(e){
+    S.dbError = "Không kết nối được máy chủ lưu dữ liệu ("+e.message+").";
+    if(first) render();
+  }
+}
+async function boot(){
+  render();
+  if(!API_READY){ return; }
+  await pollConfig(true);
+  S.ready = true; render();
+  setInterval(function(){ pollConfig(false); }, 30000);
+  setInterval(function(){ if(S.isAdmin && document.visibilityState==="visible") loadList(false); }, 30000);
+}
+boot();
+})();
+</script>
+</body>
+</html>
